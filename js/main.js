@@ -1123,6 +1123,9 @@
 
       if (hit.kind === 'summon') {
         const res = this.selfSim.summonBatch();
+        if (res.ok && res.reroll && this.selected && this.selected.source === 'bench') {
+          this.selected = null;
+        }
         if (!res.ok && res.reason) this.showToast(res.reason);
         return;
       }
@@ -1426,7 +1429,7 @@
       let html = '<div class="guide-sec">' +
         '<h4>核心规则</h4>' +
         '<p>· <strong>升星与合成</strong>：同星图标二合一升星；神兽两字<strong>左前右后</strong>相邻合体，散字拖给神兽升1级。</p>' +
-        '<p>· <strong>挖石与调位</strong>：铲子拖到岩石格挖空地（概率出★宝地）；场上单位可随时拖回抽卡区或互换。</p>' +
+        '<p>· <strong>挖石与换牌</strong>：铲子挖岩石（概率出★宝地）；满槽时点「换一批」自动折算旧牌换5张新卡。</p>' +
         '</div>';
 
       html += '<div class="guide-sec"><h4>十二神兽合成表</h4><div class="beast-grid">';

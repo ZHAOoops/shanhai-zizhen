@@ -94,7 +94,7 @@ html, body {
   border-radius: 13px;
   background: linear-gradient(180deg, #ffffff 0%, #f5ecdc 100%);
   border: 1.5px solid #dcc08a;
-  box-shadow: 0 4px 0 #d4bc8c, 0 10px 22px rgba(96, 74, 32, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #d4bc8c, 0 10px 22px rgba(96, 74, 32, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -102,13 +102,23 @@ html, body {
   font-size: 27px;
   font-weight: 800;
   color: #a83828;
+  animation: tileFloat 3.6s ease-in-out infinite;
+}
+
+.mahjong-logo-tile:nth-child(2) { animation-delay: 0.25s; }
+.mahjong-logo-tile:nth-child(3) { animation-delay: 0.50s; }
+.mahjong-logo-tile:nth-child(4) { animation-delay: 0.75s; }
+
+@keyframes tileFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 
 .mahjong-logo-tile.gold {
   background: linear-gradient(180deg, #f2faf6 0%, #daf0e6 100%);
   color: #186049;
   border-color: #8cc6b0;
-  box-shadow: 0 4px 0 #7eb5a0, 0 10px 22px rgba(36, 92, 72, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #7eb5a0, 0 10px 22px rgba(36, 92, 72, 0.12);
 }
 
 .brand-sub {
@@ -149,12 +159,12 @@ html, body {
   letter-spacing: 0.4px;
   cursor: pointer;
   width: 100%;
-  transition: transform 0.08s ease, opacity 0.15s ease;
+  transition: transform 0.10s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease, opacity 0.15s ease;
   color: #ffffff;
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: translateY(1px) scale(0.98);
 }
 
 .btn:disabled {
@@ -165,13 +175,13 @@ html, body {
 .btn-gold {
   background: linear-gradient(135deg, #ea9d2d 0%, #d46f20 100%);
   border: 1px solid rgba(255, 232, 186, 0.65);
-  box-shadow: 0 6px 18px rgba(212, 111, 32, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 6px 18px rgba(212, 111, 32, 0.24);
 }
 
 .btn-jade {
   background: linear-gradient(135deg, #2fa37c 0%, #1f7d5d 100%);
   border: 1px solid rgba(168, 230, 207, 0.55);
-  box-shadow: 0 5px 14px rgba(31, 125, 93, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.30), 0 5px 14px rgba(31, 125, 93, 0.20);
 }
 
 .btn-soft-primary {
@@ -440,8 +450,12 @@ html, body {
   align-items: center;
   text-align: center;
   gap: 5px;
-  box-shadow: 0 4px 14px rgba(64, 52, 30, 0.04);
-  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 14px rgba(64, 52, 30, 0.05);
+  transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.draft-card:active {
+  transform: scale(0.97);
 }
 
 .draft-card.selected {

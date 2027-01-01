@@ -21,6 +21,7 @@
 
       this.bag = new SHZ.SymmetricBagStream(setup.seed, setup.roster, this.sideTag);
       this.fxRng = SHZ.mulberry32(SHZ.hashSeed(setup.seed, 'sim_' + this.sideTag));
+      this.vfxRng = SHZ.mulberry32(SHZ.hashSeed(setup.seed, 'vfx_' + this.sideTag));
 
       this.activeTalisman = setup.activePool[0];
       this.passiveTalisman = setup.passivePool[0];
@@ -49,6 +50,9 @@
       this.strikes = [];     // 从文字出发的武器打击动画队列
       this.projectiles = [];
       this.fx = [];
+      this.shakeTimer = 0;
+      this.shakeMax = 0.16;
+      this.shakeAmp = 0;
       this.opponentBeastIds = new Set();
 
       this._initGrid();
@@ -151,19 +155,37 @@
 
     getSummonCost() {
       const batchNum = Math.floor((this.cardsBought || 0) / 5);
-      // 抽满5张价格温和递增：10 -> 12 -> 15 -> 18 -> 22 -> 26 -> 30 -> 35，之后每5张+5
-      const steps = [10, 12, 15, 18, 22, 26, 30, 35];
-      let cost = batchNum < steps.length ? steps[batchNum] : (35 + (batchNum - 7) * 5);
+      // 抽满5张阶梯递增并设合理软顶（前期不卡手，中后期不囤钱，大后期不卡死）：12 -> 15 -> 19 -> 24 -> 30 -> 37 -> 45 -> 54 -> 64 -> 75，之后每5张+9（封顶125）
+      const steps = [12, 15, 19, 24, 30, 37, 45, 54, 64, 75];
+      let cost = batchNum < steps.length ? steps[batchNum] : Math.min(125, 75 + (batchNum - 9) * 9);
       if (this.passiveTalisman && this.passiveTalisman.id === 'hetu_luoshu') {
-        cost = Math.max(6, Math.round(cost * 0.8));
+        cost = Math.max(8, Math.round(cost * 0.8));
       }
       return cost;
+    }
+
+    getCardRecycleValue(card) {
+      if (!card) return 0;
+      if (card.kind === 'beast_part') return 2;
+      if (card.kind === 'beast_whole') return 5 + (card.level || 1);
+      if (card.kind === 'base') return card.star || 1;
+      return 1;
+    }
+
+    getBenchRecycleSum() {
+      let sum = 0;
+      for (const c of this.bench) {
+        if (c) sum += this.getCardRecycleValue(c);
+      }
+      return sum;
     }
 
     getActualSummonCost(emptyCount) {
       const cnt = typeof emptyCount === 'number' ? emptyCount : this.bench.filter((x) => !x).length;
       const fullCost = this.getSummonCost();
-      if (cnt <= 0) return fullCost;
+      if (cnt <= 0) {
+        return Math.max(4, fullCost - this.getBenchRecycleSum());
+      }
       return Math.max(2, Math.ceil((fullCost * cnt) / 5));
     }
 
@@ -195,37 +217,29 @@
       for (let i = 0; i < this.bench.length; i++) {
         if (!this.bench[i]) emptyIndices.push(i);
       }
-      if (emptyIndices.length === 0) {
-        return { ok: false, reason: '抽卡区满了，先把字牌拖上场或卖掉吧' };
-      }
+      const isFullReroll = emptyIndices.length === 0;
+      const targetSlots = isFullReroll ? [0, 1, 2, 3, 4] : emptyIndices;
       const actualCost = this.getActualSummonCost(emptyIndices.length);
       if (this.spirit < actualCost) {
         return { ok: false, reason: '金币不够（还差 ' + (actualCost - Math.floor(this.spirit)) + ' 金币）' };
       }
       this.spirit -= actualCost;
-      this.cardsBought = (this.cardsBought || 0) + emptyIndices.length;
+      this.cardsBought = (this.cardsBought || 0) + targetSlots.length;
 
       const chaohuang = this.modifier.id === 'baishou_chaohuang' && this.countBeastsOnBoard() >= 2;
-      for (const slotIdx of emptyIndices) {
+      for (const slotIdx of targetSlots) {
         const card = this.bag.drawOne(chaohuang);
-        this.bench[slotIdx] = Object.assign({ uid: NEXT_UID++ }, card);
+        this.bench[slotIdx] = Object.assign({ uid: NEXT_UID++, popTimer: 0.22 }, card);
       }
       if (!this.isAI) SHZ.sfx.summon();
-      return { ok: true, count: emptyIndices.length };
+      return { ok: true, count: targetSlots.length, reroll: isFullReroll };
     }
 
     recycleFromBench(benchIdx) {
       const card = this.bench[benchIdx];
       if (!card) return 0;
       this.bench[benchIdx] = null;
-      let gain = 1;
-      if (card.kind === 'beast_part') {
-        gain = 2;
-      } else if (card.kind === 'base' && (card.star || 1) > 1) {
-        gain = card.star;
-      } else if (card.kind === 'beast_whole') {
-        gain = 5 + (card.level || 1);
-      }
+      const gain = this.getCardRecycleValue(card);
       this.spirit += gain;
       if (!this.isAI) SHZ.sfx.clack();
       return gain;
@@ -324,7 +338,9 @@
         const u = this._createBaseUnit(card.unitId, card.star || 1, col, row);
         u.polishBonus = card.polishBonus || 0;
         u.buffRangePerm = card.buffRangePerm || 0;
+        u.spawnTimer = 0.24;
         cell.unit = u;
+        this._pushFx({ kind: 'ring', col, row, color: '#58d68d', radius: 0.56, ttl: 0.24 });
         return { ok: true, action: 'place' };
       }
       if (card.kind === 'beast_part') {
@@ -334,9 +350,13 @@
           char: card.char,
           col,
           row,
-          sleepPhase: this.fxRng() * 6.28
+          sleepPhase: this.fxRng() * 6.28,
+          spawnTimer: 0.24
         };
         const fused = this._tryBeastFusionAt(col, row);
+        if (!fused) {
+          this._pushFx({ kind: 'ring', col, row, color: '#bb8fce', radius: 0.54, ttl: 0.22 });
+        }
         return { ok: true, action: fused ? 'beast_fuse' : 'place_part', beast: fused };
       }
       if (card.kind === 'tool') {
@@ -346,7 +366,8 @@
           unitId: 'chisel',
           char: '铲',
           col,
-          row
+          row,
+          spawnTimer: 0.22
         };
         return { ok: true, action: 'place_tool' };
       }
@@ -532,6 +553,8 @@
             this.spirit += 3;
             this._pushFx({ kind: 'text', col, row, text: '+3金币', color: '#82e0aa', ttl: 0.9 });
           }
+          this._pushFx({ kind: 'rock_burst', col, row, fudi: cell.fudi, seed: this.vfxRng(), ttl: 0.46 });
+          this._addShake(2.2, 0.12);
           if (cell.fudi) {
             this._pushFx({ kind: 'text', col, row, text: '挖出金格！', color: '#f1c40f', ttl: 1.2 });
           } else {
@@ -656,6 +679,8 @@
         this._clearBoardUnit(srcMaster);
         dstCell.unlocked = true;
         dstCell.fudi = SHZ.isCellFudi(this.setup.seed, c2, r2, this.modifier.id);
+        this._pushFx({ kind: 'rock_burst', col: c2, row: r2, fudi: dstCell.fudi, seed: this.vfxRng(), ttl: 0.46 });
+        this._addShake(2.2, 0.12);
         if (!this.isAI) SHZ.sfx.dig();
         return { ok: true, action: 'dig' };
       }
@@ -794,6 +819,7 @@
       beastUnit.col = leftCol;
       beastUnit.row = row;
       beastUnit.cd = Math.max(beastUnit.cd || 0, 0.25);
+      beastUnit.spawnTimer = 0.26;
       this.cells[row][leftCol].unit = beastUnit;
       this.cells[row][leftCol + 1].unit = {
         uid: beastUnit.uid,
@@ -844,6 +870,7 @@
 
     _upgradeBaseUnit(unit) {
       unit.star += 1;
+      unit.spawnTimer = 0.28;
       if (this.passiveTalisman && this.passiveTalisman.id === 'xingtian_drum') {
         unit.frenzyTimer = 4.0;
       }
@@ -930,6 +957,8 @@
       };
 
       this._putBeastAt(beastUnit, leftCol, row);
+      beastUnit.spawnTimer = 0.34;
+      this._addShake(beastDef.rarity === 'gold' ? 3.2 : 2.4, 0.16);
 
       this._pushFx({
         kind: 'ring',
@@ -1232,11 +1261,23 @@
       if (this.talismanCd > 0) {
         this.talismanCd = Math.max(0, this.talismanCd - dt);
       }
+      if (this.shakeTimer > 0) {
+        this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      }
+      for (let i = 0; i < this.bench.length; i++) {
+        if (this.bench[i] && this.bench[i].popTimer > 0) {
+          this.bench[i].popTimer = Math.max(0, this.bench[i].popTimer - dt);
+        }
+      }
 
       for (let r = 0; r < SHZ.GRID_ROWS; r++) {
         for (let c = 0; c < SHZ.GRID_COLS; c++) {
           if (this.cells[r][c].craterTimer > 0) {
             this.cells[r][c].craterTimer = Math.max(0, this.cells[r][c].craterTimer - dt);
+          }
+          const cu = this.cells[r][c].unit;
+          if (cu && cu.spawnTimer > 0) {
+            cu.spawnTimer = Math.max(0, cu.spawnTimer - dt);
           }
         }
       }
@@ -1265,6 +1306,7 @@
             isBoss: Boolean(spec.isBoss),
             isElite: false,
             hp: spec.hp,
+            lagHp: spec.hp,
             maxHp: spec.hp,
             speed: spec.speed,
             armor: spec.armor || 0,
@@ -1277,6 +1319,8 @@
             burnTimer: 0,
             burnDps: 0,
             vulnTimer: 0,
+            hitTimer: 0,
+            hitAngle: 0,
             reward: spec.reward,
             color: spec.color
           });
@@ -1318,6 +1362,12 @@
         if (e.vulnTimer > 0) e.vulnTimer = Math.max(0, e.vulnTimer - dt);
         if (e.shieldTimer > 0) e.shieldTimer = Math.max(0, e.shieldTimer - dt);
         if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+        if (e.hitTimer > 0) e.hitTimer = Math.max(0, e.hitTimer - dt);
+        if (typeof e.lagHp === 'number' && e.lagHp > e.hp) {
+          e.lagHp = Math.max(e.hp, e.lagHp - Math.max(e.maxHp * 0.85, (e.lagHp - e.hp) * 6.5) * dt);
+        } else {
+          e.lagHp = e.hp;
+        }
 
         if (e.isBoss) {
           if (e.bossId === 'hundun') {
@@ -1353,6 +1403,7 @@
             const tp = this.map.path[maxPathIdx];
             this._pushFx({ kind: 'ring', col: tp[0], row: tp[1], color: '#f1c40f', radius: 2.2, ttl: 0.7 });
             this._pushFx({ kind: 'text', col: tp[0], row: tp[1], text: '🛡免伤盾触发！震退群怪', color: '#f1c40f', ttl: 1.5 });
+            this._addShake(3.4, 0.18);
             if (!this.isAI) SHZ.sfx.talisman();
           } else {
             const dmg = e.isBoss ? 2 : 1;
@@ -1548,9 +1599,10 @@
         for (const e of this.enemies) {
           const ep = this.getEnemyPos(e);
           if (dist(u.col, u.row, ep.x, ep.y) <= range) {
-            this._damageEnemy(e, dmg, null, true);
+            this._damageEnemy(e, dmg, null, true, isFudi, Math.atan2(ep.y - u.row, ep.x - u.col), '#ff6b6b', false);
           }
         }
+        if (!this.isAI) SHZ.sfx.hit('blade');
         this._pushStrike({
           kind: 'blade_spin',
           ox: u.col,
@@ -1563,7 +1615,8 @@
       } else if (def.stroke === 'pierce') {
         // 「矛」：从字格本身猛刺出一杆红缨长矛贯穿直线怪物！
         const reach = Math.min(range + 0.45, Math.max(1.3, dist(u.col, u.row, tPos.x, tPos.y) + 0.85));
-        this._linePierceAttack(u.col, u.row, tPos.x, tPos.y, reach, def.pierce, dmg, null, null, false);
+        this._linePierceAttack(u.col, u.row, tPos.x, tPos.y, reach, def.pierce, dmg, null, null, false, '#5dade2');
+        if (!this.isAI) SHZ.sfx.hit('spear');
         this._pushStrike({
           kind: 'spear_thrust',
           ox: u.col,
@@ -1575,7 +1628,8 @@
         });
       } else if (def.stroke === 'arrow') {
         // 「弦」：字格上弯弓满月，射出一支带尾羽的利箭直插怪物！
-        this._damageEnemy(target, dmg, null, true);
+        this._damageEnemy(target, dmg, null, true, isFudi, ang, '#f39c12', false);
+        if (!this.isAI) SHZ.sfx.hit('bow');
         this._pushStrike({
           kind: 'bow_shot',
           ox: u.col,
@@ -1583,11 +1637,12 @@
           tx: tPos.x,
           ty: tPos.y,
           angle: ang,
-          color: '#58d68d',
+          color: '#e67e22',
           dur: 0.20
         });
       } else if (def.stroke === 'stomp') {
         // 「兽」：从「兽」字飞扑出一只巨型金色兽爪砸向目标地段，震裂地面！
+        if (!this.isAI) SHZ.sfx.hit('heavy');
         this._pushStrike({
           kind: 'beast_pounce',
           ox: u.col,
@@ -1601,7 +1656,7 @@
         for (const e of this.enemies) {
           const ep = this.getEnemyPos(e);
           if (dist(tPos.x, tPos.y, ep.x, ep.y) <= def.aoe) {
-            this._damageEnemy(e, dmg, null, true);
+            this._damageEnemy(e, dmg, null, true, isFudi, ang, '#f39c12', false);
             e.slowTimer = Math.max(e.slowTimer, def.slowDur);
             e.slowPct = Math.max(e.slowPct, def.slowPct);
           }
@@ -1670,7 +1725,10 @@
       const ang = Math.atan2(tPos.y - cy, tPos.x - cx);
       if (isUltimate && !this.isAI && scale >= 1.0) {
         SHZ.sfx.skill();
+        this._addShake(2.5, 0.14);
         this._pushFx({ kind: 'text', col: cx, row: cy - 0.28, text: '🔥' + def.skillName + '！', color: def.accent, ttl: 0.85 });
+      } else if (!this.isAI) {
+        SHZ.sfx.hit(def.id === 'qilin' ? 'thunder' : (def.id === 'baihu' || def.id === 'taotie' ? 'heavy' : 'blade'));
       }
 
       if (def.id === 'fenghuang') {
@@ -1822,7 +1880,7 @@
       }
     }
 
-    _linePierceAttack(x1, y1, tx, ty, maxLen, maxTargets, dmg, beastUnit, beamColor, isFudi) {
+    _linePierceAttack(x1, y1, tx, ty, maxLen, maxTargets, dmg, beastUnit, beamColor, isFudi, sparkColor) {
       const ang = Math.atan2(ty - y1, tx - x1);
       const dx = Math.cos(ang);
       const dy = Math.sin(ang);
@@ -1840,7 +1898,7 @@
         if (proj >= -0.2 && proj <= maxLen) {
           const perp = Math.abs(vx * dy - vy * dx);
           if (perp <= 0.62) {
-            this._damageEnemy(e, dmg, beastUnit, true, isFudi);
+            this._damageEnemy(e, dmg, beastUnit, true, isFudi, ang, sparkColor || (beastUnit ? SHZ.BEAST_MAP[beastUnit.beastId].accent : '#5dade2'), false);
             hits.push(e);
           }
         }
@@ -1865,22 +1923,38 @@
       return best;
     }
 
-    _damageEnemy(e, rawDmg, sourceBeast, showPop, isFudi) {
+    _damageEnemy(e, rawDmg, sourceBeast, showPop, isFudi, hitAng, sparkColor, isCrit) {
       if (e.hp <= 0) return;
       let mult = 1 - (e.armor || 0);
       if (e.shieldTimer > 0) mult *= 0.60;
       if (e.vulnTimer > 0) mult *= 1.25;
       const finalDmg = Math.max(1, Math.round(rawDmg * mult));
       e.hp -= finalDmg;
+      if (showPop) {
+        e.hitTimer = 0.13;
+        e.hitAngle = typeof hitAng === 'number' ? hitAng : (this.vfxRng() * Math.PI * 2);
+      }
 
-      if (showPop && this.fx.length < 28) {
+      if (showPop && this.fx.length < 56) {
         const ep = this.getEnemyPos(e);
+        const bigHit = isCrit || finalDmg >= 90 || (sourceBeast && finalDmg >= e.maxHp * 0.28);
+        this._pushFx({
+          kind: 'spark',
+          col: ep.x,
+          row: ep.y,
+          angle: e.hitAngle,
+          color: sparkColor || (sourceBeast ? SHZ.BEAST_MAP[sourceBeast.beastId].accent : '#ff9f43'),
+          big: Boolean(bigHit),
+          seed: this.vfxRng(),
+          ttl: 0.20
+        });
         this._pushFx({
           kind: 'dmg',
           col: ep.x + (this.fxRng() - 0.5) * 0.25,
           row: ep.y - 0.22,
           text: '-' + finalDmg,
-          color: e.vulnTimer > 0 ? '#feca57' : '#ffffff',
+          big: Boolean(bigHit),
+          color: bigHit ? '#ffe066' : (e.vulnTimer > 0 ? '#feca57' : '#ffffff'),
           ttl: 0.42
         });
       }
@@ -1896,9 +1970,31 @@
         this.kills += 1;
         const coinDrop = e.reward || 1;
         this.spirit += coinDrop;
-        if (!this.isAI && this.fx.length < 34) {
-          const ep = this.getEnemyPos(e);
-          this._pushFx({ kind: 'text', col: ep.x, row: ep.y - 0.35, text: '+' + coinDrop + '🪙', color: '#ffeaa7', ttl: 0.55 });
+        const ep = this.getEnemyPos(e);
+        if (this.fx.length < 66) {
+          this._pushFx({
+            kind: 'death_burst',
+            col: ep.x,
+            row: ep.y,
+            isBoss: Boolean(e.isBoss),
+            color: e.isBoss ? '#ffd700' : (e.color || '#2c3e50'),
+            seed: this.vfxRng(),
+            ttl: e.isBoss ? 0.52 : 0.30
+          });
+        }
+        if (!this.isAI) {
+          SHZ.sfx.kill(Boolean(e.isBoss));
+          if (e.isBoss) this._addShake(3.6, 0.20);
+          if (this.fx.length < 68) {
+            this._pushFx({
+              kind: 'coin_pop',
+              col: ep.x,
+              row: ep.y,
+              amount: coinDrop,
+              dx: (this.vfxRng() - 0.5) * 0.45,
+              ttl: 0.56
+            });
+          }
         }
         if (this.spawnQueue.length === 0 && this.enemies.every((m) => m.hp <= 0 || m.uid === e.uid)) {
           if (this.passiveTalisman && this.passiveTalisman.id === 'jubao_basin') {
@@ -1935,9 +2031,16 @@
       }
     }
 
+    _addShake(amp, dur) {
+      if (this.isAI) return;
+      this.shakeAmp = Math.max(this.shakeAmp * (this.shakeTimer / Math.max(0.01, this.shakeMax)), amp || 2);
+      this.shakeMax = dur || 0.14;
+      this.shakeTimer = Math.max(this.shakeTimer, this.shakeMax);
+    }
+
     _pushFx(item) {
       item.maxTtl = item.ttl || 0.5;
-      if (this.fx.length > 42) this.fx.shift();
+      if (this.fx.length > 72) this.fx.shift();
       this.fx.push(item);
     }
 
@@ -2098,7 +2201,18 @@
       }
 
       const freeCells = this._getAllEmptyUnlockedCells();
-      if (freeCells.length >= 2) {
+      let sleepingParts = 0;
+      let firstSleeping = null;
+      for (let r = 0; r < SHZ.GRID_ROWS; r++) {
+        for (let c = 0; c < SHZ.GRID_COLS; c++) {
+          const u = this.sim.cells[r][c].unit;
+          if (u && u.type === 'beast_part') {
+            sleepingParts++;
+            if (!firstSleeping) firstSleeping = { col: c, row: r };
+          }
+        }
+      }
+      if (freeCells.length >= 2 && sleepingParts < 3) {
         for (let i = 0; i < this.sim.bench.length; i++) {
           const card = this.sim.bench[i];
           if (card && card.kind === 'beast_part') {
@@ -2113,17 +2227,28 @@
 
       if (freeCells.length <= 1) {
         if (this._mergeAnyBoardPair()) return;
-        if (freeCells.length === 0 && emptyCount <= 1) {
-          const orphanBase = this.sim.bench.findIndex((c) => c !== null && c.kind === 'base');
-          if (orphanBase >= 0) {
-            this.sim.recycleFromBench(orphanBase);
-            return;
-          }
-          const orphanPart = this.sim.bench.findIndex((c) => c !== null && c.kind === 'beast_part');
-          if (orphanPart >= 0) {
-            this.sim.recycleFromBench(orphanPart);
-            return;
-          }
+        const baseIdx = this.sim.bench.findIndex((c) => c && c.kind === 'base');
+        if (freeCells.length === 0 && baseIdx >= 0 && sleepingParts >= 3 && firstSleeping) {
+          this.sim.recycleFromBoard(firstSleeping.col, firstSleeping.row);
+          this.sim.placeBenchCard(baseIdx, firstSleeping.col, firstSleeping.row);
+          return;
+        }
+      }
+      if (emptyCount === 0) {
+        if (this.sim.spirit >= this.sim.getActualSummonCost(0)) {
+          this.sim.summonBatch();
+          return;
+        }
+      } else if (freeCells.length <= 2 && emptyCount <= 1) {
+        const orphanBase = this.sim.bench.findIndex((c) => c !== null && c.kind === 'base');
+        if (orphanBase >= 0) {
+          this.sim.recycleFromBench(orphanBase);
+          return;
+        }
+        const orphanPart = this.sim.bench.findIndex((c) => c !== null && c.kind === 'beast_part');
+        if (orphanPart >= 0) {
+          this.sim.recycleFromBench(orphanPart);
+          return;
         }
       }
 

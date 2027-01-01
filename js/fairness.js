@@ -75,10 +75,10 @@
     }
 
     // 每次抽卡完全独立真随机（不保底成对、不按固定牌袋塞牌）
-    // 概率分布：神兽单字 32%（高于任一普通图标与铲子，均摊到12神兽24字位） | 大刀12% | 长枪12% | 弓箭12% | 兽爪11% | 钱田11% | 铲子10%
+    // 概率分布：神兽单字 32%（高于任一普通图标与铲子，均摊到12神兽24字位） | 铲子12% | 大刀12% | 长枪12% | 弓箭12% | 兽爪10% | 钱田10%
     drawOne(chaohuangActive) {
       const r = this.rng();
-      const toolRate = 0.10;
+      const toolRate = 0.12;
       const beastRate = chaohuangActive ? 0.48 : 0.32;
 
       if (r < toolRate) {
@@ -96,13 +96,13 @@
         return { kind: 'beast_part', char: ch, beastHint: chosen.id };
       }
 
-      // 剩余 58%（大爆发时 42%）按 12:12:12:11:11 分配给 5 种基础图标
-      const br = this.rng() * 58;
+      // 剩余 56%（大爆发时 40%）按 12:12:12:10:10 分配给 5 种基础图标
+      const br = this.rng() * 56;
       let uid = 'farm';
       if (br < 12) uid = 'blade';
       else if (br < 24) uid = 'spear';
       else if (br < 36) uid = 'bow';
-      else if (br < 47) uid = 'stomp';
+      else if (br < 46) uid = 'stomp';
       return { kind: 'base', unitId: uid, char: SHZ.BASE_UNITS[uid].char, star: 1 };
     }
   }

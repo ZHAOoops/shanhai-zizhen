@@ -9,7 +9,7 @@
   SHZ.MERGE_MULT = 1.56; // 基础图标 1星~6星满级约 10 -> 100 攻（每升1星×1.56倍，6星约9.24倍）
   SHZ.MAX_STAR = 6;
   SHZ.MAX_BEAST_LEVEL = 10; // 神兽 10 级满级（1级约 50 攻 -> 10级满级约 200 攻）
-  SHZ.SUMMON_COST = 10;     // 首轮抽满5张卡基础花费10金币，随累计买卡次数递增
+  SHZ.SUMMON_COST = 12;     // 首轮抽满5张卡基础花费12金币，中后期随累计抽卡数明显递增
   SHZ.FARM_YIELDS = [0, 1, 2, 3, 4, 6, 8];
   SHZ.getFarmYield = function (star) {
     return SHZ.FARM_YIELDS[Math.min(6, Math.max(1, star || 1))] || 1;
