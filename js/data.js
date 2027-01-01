@@ -561,7 +561,7 @@
       char: '蛇',
       name: '九头蛇Boss',
       color: '#27ae60',
-      hpMult: 1.95,
+      hpMult: 2.60,
       speed: 0.52,
       skillDesc: '每隔7秒吐毒雾，让2个防守单位暂时变慢'
     },
@@ -570,7 +570,7 @@
       char: '刑',
       name: '巨斧战神Boss',
       color: '#c0392b',
-      hpMult: 2.10,
+      hpMult: 3.00,
       speed: 0.56,
       skillDesc: '每隔7秒劈裂1块空地，暂时不能放兵'
     },
@@ -579,7 +579,7 @@
       char: '婴',
       name: '水火怪Boss',
       color: '#2980b9',
-      hpMult: 2.25,
+      hpMult: 3.40,
       speed: 0.60,
       skillDesc: '每隔一段时间撑起水盾减少受到的伤害'
     },
@@ -588,7 +588,7 @@
       char: '沌',
       name: '混沌魔王Boss',
       color: '#8e44ad',
-      hpMult: 2.40,
+      hpMult: 3.80,
       speed: 0.64,
       skillDesc: '边走边少量回血，考验队伍集火伤害'
     }

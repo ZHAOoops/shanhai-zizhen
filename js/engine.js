@@ -1167,17 +1167,17 @@
 
     // 与 10~100 普通武器、50~200 神兽伤害精确匹配的怪物血量曲线（前期小怪能走出门，后期Boss不虚胖）
     _waveBaseHp(w) {
-      const curve = [0, 115, 142, 172, 205, 240, 278, 320, 365, 415, 468, 525, 588, 655, 728, 805, 890];
-      if (w <= 0) return 115;
+      const curve = [0, 95, 108, 122, 136, 152, 168, 185, 204, 224, 245, 268, 292, 318, 345, 374, 405];
+      if (w <= 0) return 95;
       if (w < curve.length) return curve[w];
-      return Math.round(890 * Math.pow(1.09, w - 16));
+      return Math.round(405 * Math.pow(1.06, w - 16));
     }
 
     _startNextWave() {
       this.wave += 1;
       const w = this.wave;
       const baseHp = this._waveBaseHp(w);
-      const count = w === 1 ? 6 : (w === 2 ? 8 : Math.min(28, 7 + Math.floor(w * 1.5)));
+      const count = w === 1 ? 6 : (w === 2 ? 8 : Math.min(22, 6 + Math.floor(w * 1.1)));
       const mobChars = this.map.mobChars;
 
       for (let i = 0; i < count; i++) {
@@ -1189,9 +1189,9 @@
         this.spawnQueue.push({
           char: ch,
           isBoss: false,
-          hp: Math.round(baseHp * (isTank ? 1.30 : (isFast ? 0.90 : 1.0))),
+          hp: Math.round(baseHp * (isTank ? 1.18 : (isFast ? 0.90 : 1.0))),
           speed: isFast ? baseSpd * 1.12 : (isTank ? baseSpd * 0.86 : baseSpd),
-          armor: (w >= 4 && isTank) ? 0.10 : 0,
+          armor: (w >= 6 && isTank) ? 0.05 : 0,
           reward: 1,
           color: '#1b1f24'
         });
