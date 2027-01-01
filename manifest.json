@@ -1,0 +1,20 @@
+{
+  "name": "山海字阵",
+  "short_name": "山海字阵",
+  "description": "无广告对称公平·山海经汉字合成双人实时对战塔防",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#171A21",
+  "theme_color": "#171A21",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
