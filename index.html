@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/style.css?v=2" />
 </head>
 <body>
   <div id="appRoot">
@@ -35,7 +35,7 @@
           <div class="mahjong-logo-tile gold">阵</div>
         </div>
         <p class="brand-sub">零广告 · 对称牌袋 · 手机点链接即连真人对战</p>
-        <p class="brand-desc">双字拼合十二山海异兽 · 免买服务器两部手机直接开打</p>
+        <p class="brand-desc">左+右拼出十二山海神兽 · 免服务器两部手机点链接直接开打</p>
       </div>
 
       <div id="lobbyNotice" class="notice-bar hidden"></div>
@@ -53,45 +53,45 @@
 
       <div class="card-box">
         <div class="card-title">
-          <span>☯ 对局天象与地图设定（房主/单人）</span>
+          <span>🗺 地图与每局效果设置（房主/单人）</span>
         </div>
         <div class="opts-grid">
           <div class="opt-field">
-            <label for="optMap">古道地图</label>
+            <label for="optMap">选择地图</label>
             <select id="optMap">
-              <option value="random">🎲 随机古道</option>
-              <option value="0">🌊 东海龙渊</option>
-              <option value="1">⛰ 不周山麓</option>
-              <option value="2">🔥 幽冥血海</option>
+              <option value="random">🎲 随机地图</option>
+              <option value="0">🌊 东海水道</option>
+              <option value="1">⛰ 盘山石道</option>
+              <option value="2">🌉 九曲长桥</option>
             </select>
           </div>
           <div class="opt-field">
-            <label for="optModifier">山海天象词条</label>
+            <label for="optModifier">本局特殊效果</label>
             <select id="optModifier">
-              <option value="random">🎲 随机天象</option>
+              <option value="random">🎲 随机效果</option>
             </select>
           </div>
           <div class="opt-field">
             <label for="optMode">胜负赛制</label>
             <select id="optMode">
               <option value="standard">🏆 标准 16 波决胜</option>
-              <option value="endless">♾ 无尽血战到底</option>
+              <option value="endless">♾ 无尽模式</option>
             </select>
           </div>
           <div class="opt-field">
-            <label for="optAiDiff">单人陪练强度</label>
+            <label for="optAiDiff">电脑难度</label>
             <select id="optAiDiff">
-              <option value="easy">🌱 休闲灵偶</option>
-              <option value="normal" selected>⚖ 标准灵偶</option>
-              <option value="hard">🔥 太初剑仙AI</option>
+              <option value="easy">🌱 简单电脑</option>
+              <option value="normal" selected>⚖ 普通电脑</option>
+              <option value="hard">🔥 困难电脑</option>
             </select>
           </div>
         </div>
       </div>
 
       <div class="card-box" style="display:flex; flex-direction:column; gap:8px;">
-        <button id="btnStartAI" class="btn btn-indigo">🤖 单人公平 AI 陪练（同规则试手）</button>
-        <button id="btnOpenGuideLobby" class="btn btn-ghost">📜 山海异兽拼字图鉴 & 公平规则说明</button>
+        <button id="btnStartAI" class="btn btn-indigo">🤖 单人打电脑练习（同规则试玩）</button>
+        <button id="btnOpenGuideLobby" class="btn btn-ghost">📖 神兽合成表 & 玩法说明</button>
       </div>
       <div style="text-align:center; font-size:11px; color:#636e72; padding-bottom:4px;">开源纯享版 · Created by ZHAOoops</div>
     </section>
@@ -113,7 +113,7 @@
     <section id="panelDraft" class="overlay-panel hidden">
       <div class="draft-header">
         <div>
-          <div style="font-size:15px; font-weight:800; color:#ffeaa7;">☯ 开局对称选宝</div>
+          <div style="font-size:15px; font-weight:800; color:#ffeaa7;">⚔ 开局选技能</div>
           <div id="draftMapName" style="font-size:12px; color:#95a5a6;"></div>
         </div>
         <div id="draftCountdown" class="draft-timer">15s</div>
@@ -122,28 +122,28 @@
       <div id="draftModBadge" class="mod-banner"></div>
 
       <div class="card-box" style="padding:10px 12px;">
-        <div style="font-size:12px; color:#bdc3c7; margin-bottom:6px;">🐉 <strong>本局共享登场 6 尊异兽</strong>（左右相邻拼合即觉醒）：</div>
+        <div style="font-size:12px; color:#bdc3c7; margin-bottom:6px;">🐉 <strong>本局登场 6 只神兽</strong>（按左+右顺序横排即合体）：</div>
         <div id="draftRosterList" class="roster-wrap"></div>
       </div>
 
       <div>
-        <div style="font-size:12.5px; font-weight:700; color:#ffeaa7; margin-bottom:5px;">⚡ 选择 1 件主动灵宝（双方同池 3 选 1）</div>
+        <div style="font-size:12.5px; font-weight:700; color:#ffeaa7; margin-bottom:5px;">⚡ 选 1 个主动技能（双方同池 3 选 1）</div>
         <div id="draftActivePool" class="draft-cards"></div>
       </div>
 
       <div>
-        <div style="font-size:12.5px; font-weight:700; color:#82e0aa; margin-bottom:5px;">◈ 选择 1 件被动灵宝（双方同池 3 选 1）</div>
+        <div style="font-size:12.5px; font-weight:700; color:#82e0aa; margin-bottom:5px;">◈ 选 1 个被动加成（双方同池 3 选 1）</div>
         <div id="draftPassivePool" class="draft-cards"></div>
       </div>
 
       <div id="draftPeerStatus" style="font-size:12px; color:#abebc6; text-align:center;"></div>
-      <button id="btnLockDraft" class="btn btn-gold">⚔ 锁定灵宝 · 准备出战</button>
+      <button id="btnLockDraft" class="btn btn-gold">⚔ 选好技能 · 开始对战</button>
     </section>
 
     <!-- 4. Match Result & Instant Rematch -->
     <section id="panelEnd" class="overlay-panel center-modal hidden">
       <div class="card-box">
-        <div id="endBadge" class="end-badge win">🏆 山海称尊 · 胜利</div>
+        <div id="endBadge" class="end-badge win">🏆 对局胜利</div>
         <div id="endReason" style="text-align:center; font-size:13px; color:#dfe6e9; margin-bottom:8px;"></div>
         <div id="endStats" class="end-stats"></div>
         <div id="endRematchHint" style="text-align:center; font-size:12px; color:#ffeaa7; margin-bottom:8px;"></div>
@@ -156,7 +156,7 @@
     <div id="modalGuide" class="modal-backdrop hidden">
       <div class="modal-sheet">
         <div class="modal-top">
-          <strong style="color:#ffeaa7; font-size:15px;">📜 山海字阵 · 异兽合成图鉴</strong>
+          <strong style="color:#ffeaa7; font-size:15px;">📖 山海字阵 · 神兽合成表与玩法</strong>
           <button id="btnCloseGuide" class="btn btn-ghost" style="width:auto; padding:5px 12px;">关闭</button>
         </div>
         <div id="guideBody" class="modal-body"></div>
@@ -164,12 +164,12 @@
     </div>
   </div>
 
-  <script src="./js/data.js"></script>
-  <script src="./js/fairness.js"></script>
-  <script src="./js/audio.js"></script>
-  <script src="./js/net.js"></script>
-  <script src="./js/engine.js"></script>
-  <script src="./js/render.js"></script>
-  <script src="./js/main.js"></script>
+  <script src="./js/data.js?v=2"></script>
+  <script src="./js/fairness.js?v=2"></script>
+  <script src="./js/audio.js?v=2"></script>
+  <script src="./js/net.js?v=2"></script>
+  <script src="./js/engine.js?v=2"></script>
+  <script src="./js/render.js?v=2"></script>
+  <script src="./js/main.js?v=2"></script>
 </body>
 </html>

@@ -6,16 +6,16 @@
   // 8 cols x 6 rows logical grid per half-board
   SHZ.GRID_COLS = 8;
   SHZ.GRID_ROWS = 6;
-  SHZ.MERGE_MULT = 1.70; // Authentic 1.7x per star tier (creates spread vs merge tension)
+  SHZ.MERGE_MULT = 1.75; // 二合一升星约 1.75 倍伤害：前期铺满格子更划算，格子满了再合成升星
   SHZ.MAX_STAR = 6;
-  SHZ.SUMMON_COST = 25;  // Draws up to 5 tiles into empty bench slots (pro-rated if fewer slots open, or batch 5)
+  SHZ.SUMMON_COST = 10;  // 抽满5张卡花费10金币（平均每张2金币，按空位比例扣费）
 
-  // Three themed winding maps with rich 1x2 horizontal peninsulas
+  // 三张地图（名字与说明通俗易懂，预留充足水平双格方便拼合神兽）
   SHZ.MAPS = [
     {
       id: 'longyuan',
-      name: '东海龙渊',
-      subtitle: '碧水珊瑚道 · 双岛夹击',
+      name: '东海水道',
+      subtitle: '双湾夹击 · 好摆神兽',
       roadColor: '#1f4e5f',
       roadBorder: '#377d94',
       groundColor: '#1a2430',
@@ -28,15 +28,15 @@
         [6,2],[6,3],[6,4],[6,5],[7,5]
       ],
       initialOpen: [
-        [1,1],[2,1],[1,2],
-        [4,2],[5,2],[4,3],
+        [1,1],[2,1],[1,2],[2,2],
+        [4,2],[5,2],[4,3],[5,3],
         [1,0],[2,0],[1,5],[2,5]
       ]
     },
     {
       id: 'buzhou',
-      name: '不周山麓',
-      subtitle: '断柱盘山道 · 回环险隘',
+      name: '盘山石道',
+      subtitle: 'S型回环 · 火力集中',
       roadColor: '#4a3728',
       roadBorder: '#7c5d41',
       groundColor: '#231f24',
@@ -49,19 +49,19 @@
         [2,5],[3,5],[4,5],[5,5],[6,5],[7,5]
       ],
       initialOpen: [
-        [1,2],[2,2],[3,2],[4,2],
-        [2,4],[3,4],[4,4],
+        [1,2],[2,2],[3,2],[4,2],[5,2],
+        [2,4],[3,4],[4,4],[5,4],
         [1,0],[2,0],[7,4]
       ]
     },
     {
       id: 'youming',
-      name: '幽冥血海',
-      subtitle: '赤渊九曲桥 · 纵深长廊',
+      name: '九曲长桥',
+      subtitle: '中路折返 · 多段集火',
       roadColor: '#47212b',
       roadBorder: '#82384a',
       groundColor: '#1e1924',
-      mobChars: ['鬼', '煞', '尸', '魔'],
+      mobChars: ['鬼', '卒', '怪', '魔'],
       path: [
         [0,0],[1,0],[2,0],
         [2,1],[2,2],[2,3],[2,4],
@@ -70,109 +70,109 @@
         [6,1],[7,1],[7,2],[7,3],[7,4],[7,5]
       ],
       initialOpen: [
-        [0,1],[1,1],[0,2],
-        [3,2],[4,2],[3,3],
+        [0,1],[1,1],[0,2],[1,2],
+        [3,2],[4,2],[3,3],[4,3],
         [3,0],[4,0],[5,5],[6,5]
       ]
     }
   ];
 
-  // Base single-character Mahjong tiles
+  // 基础单字卡
   SHZ.BASE_UNITS = {
     blade: {
       id: 'blade',
       char: '刃',
       name: '刃兵',
-      role: '近战重劈',
+      role: '挥刀高伤',
       color: '#c0392b',
       ink: '#8e1e14',
-      atk: 28,
-      range: 1.65,
-      interval: 0.76,
+      atk: 30,
+      range: 1.75,
+      interval: 0.74,
       pierce: 1,
       aoe: 0,
       isRanged: false,
       stroke: 'slash',
-      desc: '近身挥刃劈砍单体，面板伤害最高'
+      desc: '从字里挥出大刀劈砍怪物，单下伤害最高'
     },
     spear: {
       id: 'spear',
       char: '矛',
       name: '矛兵',
-      role: '直线贯穿',
+      role: '长矛穿透',
       color: '#2471a3',
       ink: '#154360',
-      atk: 20,
-      range: 2.55,
-      interval: 1.02,
+      atk: 22,
+      range: 2.65,
+      interval: 0.96,
       pierce: 4,
       aoe: 0,
       isRanged: false,
       stroke: 'pierce',
-      desc: '木柄化矛刺穿直线上最多4只妖物'
+      desc: '从字里刺出长矛，一下捅穿直线上最多4只怪'
     },
     bow: {
       id: 'bow',
       char: '弦',
-      name: '弦兵',
-      role: '远程速射',
+      name: '弓手',
+      role: '远程快射',
       color: '#1e8449',
       ink: '#145a32',
-      atk: 16,
-      range: 3.65,
-      interval: 0.66,
+      atk: 18,
+      range: 3.75,
+      interval: 0.62,
       pierce: 1,
       aoe: 0,
       isRanged: true,
       stroke: 'arrow',
-      desc: '弯弦远射，攻速极快，可受重明羽翻倍射程'
+      desc: '拉弓连射羽箭，射程远、攻速最快'
     },
     stomp: {
       id: 'stomp',
       char: '兽',
-      name: '兽骑',
-      role: '范围践踏',
+      name: '猛兽',
+      role: '扑击群伤',
       color: '#b9770e',
       ink: '#7e5109',
-      atk: 19,
-      range: 2.05,
-      interval: 1.18,
+      atk: 22,
+      range: 2.15,
+      interval: 1.10,
       pierce: 1,
-      aoe: 1.15,
-      slowPct: 0.20,
-      slowDur: 1.0,
+      aoe: 1.25,
+      slowPct: 0.25,
+      slowDur: 1.2,
       isRanged: false,
       stroke: 'stomp',
-      desc: '震地冲击周围群妖并造成短暂减速'
+      desc: '飞扑重爪砸地，震伤周围一片怪并让怪减速'
     },
     farm: {
       id: 'farm',
       char: '耕',
-      name: '灵农',
-      role: '采灵产费',
+      name: '农夫',
+      role: '种田产钱',
       color: '#2e8b57',
       ink: '#1b5e3a',
       atk: 0,
       range: 0,
-      interval: 3.5,
-      yieldAmt: 6,
+      interval: 4.5,
+      yieldAmt: 1,
       isRanged: false,
       stroke: 'hoe',
-      desc: '挥锄耕作灵田，每隔数秒产出灵气用于抽牌'
+      desc: '不打怪，每隔4.5秒挥锄头产出 1 金币（升星产得更多）'
     },
     chisel: {
       id: 'chisel',
       char: '凿',
-      name: '开山凿',
-      role: '解锁地块',
+      name: '开地锤',
+      role: '砸开石头',
       color: '#7f8c8d',
       ink: '#2c3e50',
       isTool: true,
-      desc: '拖到灰岩封锁格上凿开新地块；若全开可强化任意单位+15%攻速'
+      desc: '拖到灰色石头格上砸出新空位；石头全开后拖给单位可永久+15%攻速'
     }
   };
 
-  // 12 Dual-Character Shan-Hai-Jing Beasts (6 Gold + 6 Purple)
+  // 12 尊山海经双字神兽（6 金色 + 6 紫色）
   SHZ.BEASTS = [
     {
       id: 'zhulong',
@@ -180,17 +180,17 @@
       chars: ['烛', '龙'],
       rarity: 'gold',
       family: 'dragon',
-      weapon: '赤炎神链',
+      weapon: '火焰吐息',
       color: '#d35400',
       accent: '#f39c12',
-      atk: 74,
-      range: 2.85,
-      interval: 0.78,
+      atk: 78,
+      range: 2.95,
+      interval: 0.76,
       pierce: 4,
       isRanged: false,
       skillEvery: 5,
-      skillName: '赤炎焚道',
-      skillDesc: '每5次攻击挥出赤金龙息横扫整条直线，造成240%范围贯穿伤害并眩晕0.85秒'
+      skillName: '烈焰喷射',
+      skillDesc: '喷火穿透4只怪；每打5下喷出粗大火柱横扫整排怪并眩晕0.9秒'
     },
     {
       id: 'zhuque',
@@ -198,17 +198,17 @@
       chars: ['朱', '雀'],
       rarity: 'gold',
       family: 'saint',
-      weapon: '南明离火',
+      weapon: '连珠火球',
       color: '#c0392b',
       accent: '#ff7675',
-      atk: 58,
-      range: 3.25,
-      interval: 0.54,
+      atk: 62,
+      range: 3.35,
+      interval: 0.52,
       pierce: 1,
       isRanged: true,
       skillEvery: 6,
-      skillName: '南明火雨',
-      skillDesc: '高频火翎连射；每6次攻击天降南明火雨轰炸妖群并附加灼烧'
+      skillName: '天降火雨',
+      skillDesc: '超快远程火羽；每打6下召唤火雨轰炸4处怪群并持续烧血'
     },
     {
       id: 'baihu',
@@ -216,17 +216,17 @@
       chars: ['白', '虎'],
       rarity: 'gold',
       family: 'saint',
-      weapon: '庚金战戟',
+      weapon: '利爪猛劈',
       color: '#576574',
       accent: '#feca57',
-      atk: 92,
-      range: 2.25,
-      interval: 0.72,
+      atk: 96,
+      range: 2.35,
+      interval: 0.70,
       pierce: 2,
       isRanged: false,
       skillEvery: 4,
-      skillName: '庚金破军',
-      skillDesc: '每4次攻击触发裂空扑杀，造成280%范围暴击并施加破甲（受击增伤25%）'
+      skillName: '虎爪破甲',
+      skillDesc: '近身巨爪高伤；每打4下重扑暴击，并让怪破甲（后续受伤+25%）'
     },
     {
       id: 'kunpeng',
@@ -234,17 +234,17 @@
       chars: ['鲲', '鹏'],
       rarity: 'gold',
       family: 'saint',
-      weapon: '扶摇神弓',
+      weapon: '远程风箭',
       color: '#1f618d',
       accent: '#5dade2',
-      atk: 64,
-      range: 4.45,
-      interval: 0.80,
+      atk: 68,
+      range: 4.55,
+      interval: 0.78,
       pierce: 2,
       isRanged: true,
       skillEvery: 6,
-      skillName: '扶摇飓风',
-      skillDesc: '超远射程全图压制；每6次攻击卷起飓风将范围内群妖沿路吹退'
+      skillName: '狂风吹退',
+      skillDesc: '全图最远射程；每打6下卷起旋风，把一片怪物顺着路往回吹退'
     },
     {
       id: 'qilin',
@@ -252,18 +252,18 @@
       chars: ['麒', '麟'],
       rarity: 'gold',
       family: 'saint',
-      weapon: '轩辕圣印',
+      weapon: '天雷轰击',
       color: '#b7950b',
       accent: '#f7dc6f',
-      atk: 66,
-      range: 3.55,
-      interval: 0.76,
+      atk: 70,
+      range: 3.60,
+      interval: 0.74,
       pierce: 1,
       auraDmg: 0.18,
       isRanged: true,
       skillEvery: 5,
-      skillName: '祥瑞天雷',
-      skillDesc: '邻格友军伤害+18%；每5次攻击降下五道祥瑞落雷轰击场上最多5个目标'
+      skillName: '五雷轰顶',
+      skillDesc: '周围一圈友军伤害+18%；每打5下劈出5道闪电同时电击5只怪'
     },
     {
       id: 'xuanwu',
@@ -271,18 +271,18 @@
       chars: ['玄', '武'],
       rarity: 'gold',
       family: 'saint',
-      weapon: '镇海玄甲',
+      weapon: '寒冰冲击',
       color: '#117864',
       accent: '#48c9b0',
-      atk: 56,
-      range: 2.55,
-      interval: 0.88,
+      atk: 60,
+      range: 2.65,
+      interval: 0.84,
       pierce: 1,
-      aoe: 1.1,
+      aoe: 1.15,
       isRanged: false,
       skillEvery: 5,
-      skillName: '玄冥冰封',
-      skillDesc: '镇场控制核心；每5次攻击释放寒潮，冻结周围群妖1.4秒并减速'
+      skillName: '全场冰封',
+      skillDesc: '范围减速控场；每打5下爆发寒冰新星，把周围怪物冻住1.4秒'
     },
     {
       id: 'taotie',
@@ -290,18 +290,18 @@
       chars: ['饕', '餮'],
       rarity: 'purple',
       family: 'fiend',
-      weapon: '吞天巨锷',
+      weapon: '巨口吞噬',
       color: '#6c3483',
       accent: '#bb8fce',
-      atk: 62,
-      range: 2.10,
-      interval: 0.86,
+      atk: 66,
+      range: 2.20,
+      interval: 0.84,
       pierce: 1,
-      aoe: 1.15,
+      aoe: 1.20,
       isRanged: false,
       skillEvery: 5,
-      skillName: '吞天噬地',
-      skillDesc: '直接吞杀低于18%血量的普通小妖并叠加自身攻击力（最高+60%）'
+      skillName: '一口吞怪',
+      skillDesc: '直接秒杀低于18%血的小怪，每吃掉一只永久增加自身攻击力'
     },
     {
       id: 'qiongqi',
@@ -309,17 +309,17 @@
       chars: ['穷', '奇'],
       rarity: 'purple',
       family: 'fiend',
-      weapon: '掠金骨刺',
+      weapon: '穿刺掉钱',
       color: '#884ea0',
       accent: '#d7bde2',
-      atk: 50,
-      range: 2.65,
-      interval: 0.70,
+      atk: 54,
+      range: 2.75,
+      interval: 0.68,
       pierce: 2,
       isRanged: false,
       skillEvery: 5,
-      skillName: '掠宝疾风',
-      skillDesc: '打钱滚雪球核心；普攻有概率爆出灵气，每5次攻击必得+9灵气'
+      skillName: '打怪爆钱',
+      skillDesc: '打钱核心！普通攻击有概率爆2金币，每打5下必掉 5 金币'
     },
     {
       id: 'yinglong',
@@ -327,17 +327,17 @@
       chars: ['应', '龙'],
       rarity: 'purple',
       family: 'dragon',
-      weapon: '苍渊龙枪',
+      weapon: '水枪穿透',
       color: '#2874a6',
       accent: '#85c1e9',
-      atk: 58,
-      range: 2.90,
-      interval: 0.78,
+      atk: 62,
+      range: 2.95,
+      interval: 0.76,
       pierce: 4,
       isRanged: false,
       skillEvery: 4,
-      skillName: '沧渊激流',
-      skillDesc: '水流长枪穿透4敌；每4次攻击涌出激流小幅击退并减速35%'
+      skillName: '水浪击退',
+      skillDesc: '高压水枪穿透4只怪；每打4下冲浪推退怪物并减速35%'
     },
     {
       id: 'qinglong',
@@ -345,18 +345,18 @@
       chars: ['青', '龙'],
       rarity: 'purple',
       family: 'dragon',
-      weapon: '青木神锋',
+      weapon: '极速剑气',
       color: '#1e8449',
       accent: '#82e0aa',
-      atk: 48,
-      range: 2.45,
-      interval: 0.52,
+      atk: 52,
+      range: 2.55,
+      interval: 0.50,
       pierce: 1,
       auraSpd: 0.12,
       isRanged: false,
       skillEvery: 5,
-      skillName: '青木连斩',
-      skillDesc: '极速连击且令邻格友军攻速+12%；每5次攻击瞬间连斩3次'
+      skillName: '疾风三连斩',
+      skillDesc: '超快攻速且令周围友军攻速+12%；每打5下瞬间连砍3刀'
     },
     {
       id: 'bifang',
@@ -364,17 +364,17 @@
       chars: ['毕', '方'],
       rarity: 'purple',
       family: 'auspice',
-      weapon: '流火羽翎',
+      weapon: '弹射火羽',
       color: '#ca6f1e',
       accent: '#f8c471',
-      atk: 46,
-      range: 3.65,
-      interval: 0.68,
+      atk: 50,
+      range: 3.70,
+      interval: 0.66,
       bounce: 3,
       isRanged: true,
       skillEvery: 5,
-      skillName: '流火燎原',
-      skillDesc: '火羽在3只妖物间弹射；每5次攻击强化为5次高伤弹射'
+      skillName: '五连弹射',
+      skillDesc: '火球在3只怪之间来回弹射；每打5下升级为5次高伤弹射'
     },
     {
       id: 'jiuwei',
@@ -382,16 +382,16 @@
       chars: ['九', '尾'],
       rarity: 'purple',
       family: 'auspice',
-      weapon: '幽冥狐火',
+      weapon: '锁定精英',
       color: '#943126',
       accent: '#f5b7b1',
-      atk: 54,
-      range: 3.35,
-      interval: 0.74,
+      atk: 58,
+      range: 3.45,
+      interval: 0.72,
       isRanged: true,
       skillEvery: 4,
-      skillName: '摄魂咒印',
-      skillDesc: '优先索敌高血精英/妖王，附带当前生命百分比伤害与残血斩杀'
+      skillName: '百分比克星',
+      skillDesc: '优先挑血最多的Boss打，附带怪物当前血量百分比伤害并斩杀残血'
     }
   ];
 
@@ -405,194 +405,194 @@
     }
   }
 
-  // 6 Active Talismans (主动灵宝)
+  // 6 个主动技能（手动点击释放）
   SHZ.ACTIVE_TALISMANS = [
     {
       id: 'kunlun_mirror',
-      name: '昆仑镜',
-      icon: '镜',
+      name: '冰封镜',
+      icon: '冰',
       cd: 22,
       target: 'enemy_unit',
-      desc: '凝滞对手最强异兽（或指定目标）3.5秒，使其无法攻击与施法'
+      desc: '冻住对手1个单位3.5秒不让它攻击（可点选对手单位，或再点自动冻最强的）'
     },
     {
       id: 'yaofan',
-      name: '招妖幡',
-      icon: '幡',
-      cd: 26,
+      name: '攻守号角',
+      icon: '号',
+      cd: 25,
       target: 'dual_choice',
-      desc: '召唤【精卫战魂】沿自家古道逆向清扫妖群，同时向对手妖门派出一只【蛮荒犀妖】'
+      desc: '自家终点放出守卫沿路清怪，同时往对手老家派一只厚血犀牛怪捣乱'
     },
     {
       id: 'chongming_feather',
-      name: '重明羽',
+      name: '神羽加射程',
       icon: '羽',
       cd: 20,
       target: 'self_ranged',
-      desc: '赐福己方远程单位（弦/鲲鹏/麒麟/朱雀/毕方/九尾），8秒内射程翻倍且攻速+45%，并永久+20%射程'
+      desc: '让我方1个远程单位8秒内射程翻倍、攻速大涨，并永久+20%射程'
     },
     {
       id: 'shennong_cauldron',
-      name: '神农鼎',
-      icon: '鼎',
-      cd: 24,
+      name: '天降金币',
+      icon: '钱',
+      cd: 23,
       target: 'instant',
-      desc: '炼化灵气立即获得+42灵气，若备战席有空位额外赐予一枚「凿」字牌'
+      desc: '立刻获得 18 金币，如果抽卡区有空位再免费送你一个「凿」开格子'
     },
     {
       id: 'nuwa_stone',
-      name: '女娲石',
-      icon: '石',
-      cd: 34,
+      name: '基地回血',
+      icon: '心',
+      cd: 32,
       target: 'instant',
-      desc: '修复建木神树+1颗灵心（最高6颗），并震退神木前方的迫近妖物'
+      desc: '给自家基地恢复 1 颗心（最高6颗），并把快进门的怪物往回震退'
     },
     {
       id: 'fenghuo_mat',
-      name: '风火蒲团',
-      icon: '风',
-      cd: 21,
+      name: '全军加速',
+      icon: '速',
+      cd: 20,
       target: 'instant',
-      desc: '催动风火之力，己方全场所有单位在5.5秒内攻击速度暴涨+55%'
+      desc: '我方场上所有单位在 6 秒内攻击速度暴涨 55%'
     }
   ];
 
-  // 6 Passive Talismans (被动灵宝)
+  // 6 个被动加成（全程自动生效）
   SHZ.PASSIVE_TALISMANS = [
     {
       id: 'hetu_luoshu',
-      name: '河图洛书',
-      icon: '图',
-      desc: '每次聚灵抽牌消耗灵气永久减少4点（25→21），开局额外+15灵气'
+      name: '抽卡打折',
+      icon: '省',
+      desc: '每次抽满5张卡少花 2 金币（10→8），并且开局多送 6 金币'
     },
     {
       id: 'shanhai_scroll',
-      name: '山海绘卷',
-      icon: '卷',
-      desc: '己方所有异兽获取的升级经验提升+50%，每次升阶攻击额外+4%'
+      name: '神兽快升',
+      icon: '升',
+      desc: '所有神兽打怪升级速度加快 50%，每次升级加的攻击力更高'
     },
     {
       id: 'kaishan_axe',
-      name: '开山神斧',
-      icon: '斧',
-      desc: '开局自动免费凿开2块岩石格，且每次使用「凿」开格返还+10灵气'
+      name: '免费开地',
+      icon: '锤',
+      desc: '开局自动帮你砸开 2 块石头格，之后每次用「凿」开格还返 3 金币'
     },
     {
       id: 'xingtian_drum',
-      name: '刑天战鼓',
-      icon: '鼓',
-      desc: '基础字兵（刃/矛/弦/兽）伤害提升+30%，二合一升星后狂暴4秒'
+      name: '小兵强化',
+      icon: '兵',
+      desc: '单字兵（刃/矛/弦/兽）伤害+30%，二合一升星后攻速狂暴 4 秒'
     },
     {
       id: 'jubao_basin',
-      name: '聚宝灵盆',
-      icon: '盆',
-      desc: '「耕」字产灵速度提升+35%，每波清完妖物额外赏赐+12灵气'
+      name: '种田暴富',
+      icon: '田',
+      desc: '「耕」产金币速度加快 35%，每清完一波怪再奖 5 金币'
     },
     {
       id: 'bixie_wood',
-      name: '辟邪神木',
-      icon: '木',
-      desc: '建木神树初始灵心+1（6颗），且【护木令】可触发2次'
+      name: '双层护盾',
+      icon: '盾',
+      desc: '基地开局多 1 颗心（6颗），并且免伤震退护盾可以触发 2 次'
     }
   ];
 
-  // 8 Celestial Modifiers (山海八大天象)
+  // 8 种每局特殊效果
   SHZ.MODIFIERS = [
     {
       id: 'baishou_chaohuang',
-      name: '百兽朝凰',
-      tag: '最爽天象',
-      desc: '当己方在场拼出3只山海异兽后，后续聚灵抽牌将大幅涌现异兽单字！'
+      name: '神兽大爆发',
+      tag: '爽局推荐',
+      desc: '当你场上拼出 3 只神兽后，后面抽卡会大量刷出神兽单字！'
     },
     {
       id: 'longmai_tongyuan',
-      name: '龙脉同源',
-      tag: '羁绊翻倍',
-      desc: '拼出「龙」字系（烛龙/应龙/青龙）或凶兽双煞（饕餮/穷奇）时，攻击力直接翻倍！'
+      name: '龙与凶兽翻倍',
+      tag: '双倍伤害',
+      desc: '带「龙」字的神兽（烛龙/应龙/青龙）和饕餮、穷奇，攻击力直接翻倍！'
     },
     {
       id: 'shuangshou_zhengfeng',
-      name: '双兽争锋',
-      tag: '镜像激斗',
-      desc: '当上下半场双方同时拥有同名异兽在场时，该异兽攻击力暴涨+65%！'
+      name: '同名狂暴',
+      tag: '针锋相对',
+      desc: '当你和对手场上同时拥有同一只神兽时，这只神兽攻击力+65%！'
     },
     {
       id: 'tiangong_zhuqi',
-      name: '天工铸器',
-      tag: '神兵觉醒',
-      desc: '异兽拼合诞生瞬间本命灵器直接升为【神铸阶】：伤害+35%，大招所需攻击次数-1！'
+      name: '出生满配',
+      tag: '开局强势',
+      desc: '神兽一拼出来就自带强化武器：伤害+35%，放大招少打 1 下！'
     },
     {
       id: 'lingmai_fudi',
-      name: '灵脉福地',
-      tag: '挖宝翻倍',
-      desc: '开局自带1块福地，且用「凿」挖开的新地块有45%概率化为金色福地（升级速度翻倍、攻速+25%）！'
+      name: '遍地金格',
+      tag: '挖地惊喜',
+      desc: '开局送1块金色宝地，砸石头有45%概率出金格（站上面升级翻倍、攻速+25%）！'
     },
     {
       id: 'fatian_xiangdi',
-      name: '法天象地',
-      tag: '元神连施',
-      desc: '金色品质异兽每次释放大招后，0.4秒后元神法相会再次追放一记65%威力的神通！'
+      name: '大招连发',
+      tag: '双重大招',
+      desc: '金色神兽每次放大招后，0.4秒后会自动再补发一次大招！'
     },
     {
       id: 'lingshu_liuzhuan',
-      name: '灵枢流转',
-      tag: '极速法宝',
-      desc: '双方主动灵宝冷却时间缩短25%，且开局双方额外获得+25灵气！'
+      name: '技能快转',
+      tag: '高频技能',
+      desc: '双方主动技能冷却缩短 25%，并且开局每人多发 10 金币！'
     },
     {
       id: 'diandao_yinyang',
-      name: '颠倒阴阳',
-      tag: '整活互换',
-      desc: '每逢第4、8、12波开始时，上下半场双方自动互换手中的主动灵宝并刷新50%冷却！'
+      name: '技能互换',
+      tag: '欢乐整活',
+      desc: '每到第 4、8、12 波开始时，你和对手自动互换手里的主动技能！'
     }
   ];
 
-  // Bosses every 4 waves
+  // 每 4 波登场的 Boss
   SHZ.BOSSES = [
     {
       id: 'xiangliu',
-      char: '相',
-      name: '九首妖王·相柳',
+      char: '蛇',
+      name: '九头蛇Boss',
       color: '#27ae60',
-      hpMult: 11.5,
-      speed: 0.72,
-      skillDesc: '每隔5秒喷吐毒瘴，令2座防守单位攻速降低35%'
+      hpMult: 7.2,
+      speed: 0.65,
+      skillDesc: '每隔7秒吐毒雾，让2个防守单位暂时变慢'
     },
     {
       id: 'xingtian',
       char: '刑',
-      name: '战神魔影·刑天',
+      name: '巨斧战神Boss',
       color: '#c0392b',
-      hpMult: 14.0,
-      speed: 0.78,
-      skillDesc: '每隔6秒挥干戚劈地，短暂震封1块空置地块'
+      hpMult: 9.0,
+      speed: 0.70,
+      skillDesc: '每隔7秒劈裂1块空地，暂时不能放兵'
     },
     {
       id: 'jiuying',
       char: '婴',
-      name: '水火凶妖·九婴',
+      name: '水火怪Boss',
       color: '#2980b9',
-      hpMult: 16.5,
-      speed: 0.80,
-      skillDesc: '周期性凝聚玄水护盾，减免40%所受伤害'
+      hpMult: 10.8,
+      speed: 0.74,
+      skillDesc: '每隔一段时间撑起水盾减少受到的伤害'
     },
     {
       id: 'hundun',
       char: '沌',
-      name: '太古凶神·混沌',
+      name: '混沌魔王Boss',
       color: '#8e44ad',
-      hpMult: 20.0,
-      speed: 0.88,
-      skillDesc: '狂暴疾行并持续回复生命，考验极致爆发防线'
+      hpMult: 12.8,
+      speed: 0.80,
+      skillDesc: '边走边少量回血，考验队伍集火伤害'
     }
   ];
 
   SHZ.EMOTES = [
-    { id: 'gl', text: '🤝 承让承让' },
-    { id: 'lucky', text: '✨ 欧气爆棚！' },
-    { id: 'atk', text: '🔥 看我法宝！' },
-    { id: 'help', text: '😱 顶不住啦！' }
+    { id: 'gl', text: '🤝 手下留情！' },
+    { id: 'lucky', text: '✨ 运气太好了！' },
+    { id: 'atk', text: '🔥 吃我一招！' },
+    { id: 'help', text: '😱 快守不住啦！' }
   ];
 })(window);

@@ -56,7 +56,8 @@
       this.aiSim = null;
       this.aiController = null;
       this.oppSnapshot = null;
-      this.aiLabel = '标准灵偶';
+      this.aiLabel = '普通电脑';
+      this.paused = false;
 
       // Touch / Pointer state (supports BOTH drag-and-drop AND tap-select!)
       this.drag = null;
@@ -398,8 +399,14 @@
           locked: true
         };
         const statusEl = document.getElementById('draftPeerStatus');
-        if (statusEl) statusEl.textContent = '🟢 好友已选定灵宝，等待开战！';
+        if (statusEl) statusEl.textContent = '🟢 好友已选好技能，等待开战！';
         this._checkBothDraftsReady();
+        return;
+      }
+
+      if (msg.type === 'pause_toggle' && this.screen === 'battle') {
+        this.paused = Boolean(msg.paused);
+        this.showToast(this.paused ? '⏸ 好友暂停了对局' : '▶ 好友恢复了对局');
         return;
       }
 
@@ -424,12 +431,12 @@
       }
 
       if (msg.type === 'player_defeated' && this.screen === 'battle') {
-        this._finishMatch(true, '对手建木神树失守，你赢下了本局山海对决！');
+        this._finishMatch(true, '对手基地血量归零，你赢下了本局对决！');
         return;
       }
 
       if (msg.type === 'player_cleared_16' && this.screen === 'battle') {
-        this._finishMatch(false, '对手率先荡平第16波太古妖王，抢先一步获胜！');
+        this._finishMatch(false, '对手率先守住全部16波怪物，抢先获胜！');
         return;
       }
 
@@ -534,8 +541,8 @@
         modifierId: this.lobbyOpts.modifierId,
         endless: this.lobbyOpts.endless
       };
-      const diffLabels = { easy: '休闲灵偶', normal: '标准灵偶', hard: '太初剑仙AI' };
-      this.aiLabel = diffLabels[this.lobbyOpts.aiDiff] || '标准灵偶';
+      const diffLabels = { easy: '简单电脑', normal: '普通电脑', hard: '困难电脑' };
+      this.aiLabel = diffLabels[this.lobbyOpts.aiDiff] || '普通电脑';
       this._enterDraftPhase(seed, opts);
     }
 
@@ -579,7 +586,7 @@
     _renderDraftModal() {
       const s = this.setup;
       document.getElementById('draftMapName').textContent = s.map.name + ' · ' + (s.endless ? '无尽模式' : '标准16波');
-      document.getElementById('draftModBadge').textContent = '【天象 · ' + s.modifier.name + '】' + s.modifier.desc;
+      document.getElementById('draftModBadge').textContent = '【本局效果 · ' + s.modifier.name + '】' + s.modifier.desc;
 
       // Render 6-Beast Roster chips so players know every pair in this match!
       const rosterBox = document.getElementById('draftRosterList');
@@ -587,7 +594,7 @@
       for (const b of s.roster) {
         const chip = document.createElement('span');
         chip.className = 'roster-chip ' + (b.rarity === 'gold' ? 'gold' : 'purple');
-        chip.textContent = b.chars[0] + '+' + b.chars[1] + ' → ' + b.name;
+        chip.textContent = '左「' + b.chars[0] + '」+右「' + b.chars[1] + '」→ ' + b.name;
         rosterBox.appendChild(chip);
       }
 
@@ -617,11 +624,11 @@
 
       const lockBtn = document.getElementById('btnLockDraft');
       lockBtn.disabled = false;
-      lockBtn.textContent = '⚔ 锁定灵宝 · 准备出战';
+      lockBtn.textContent = '⚔ 选好技能 · 开始对战';
 
       const peerSt = document.getElementById('draftPeerStatus');
       peerSt.textContent = this.mode === 'ai'
-        ? ('🤖 对手：' + this.aiLabel + ' 已就绪（同牌袋零作弊）')
+        ? ('🤖 对手：' + this.aiLabel + ' 已就绪（同牌库零作弊）')
         : '⏳ 双方同池公平盲选，等待双方锁定…';
     }
 
@@ -661,6 +668,7 @@
       this._clearTimers();
       this._hideAllOverlays();
       this.screen = 'battle';
+      this.paused = false;
       this._handleResize();
 
       const mySide = this.role === 'host' ? 'P1' : 'P2';
@@ -692,7 +700,7 @@
           shields: this.peerPick.passiveId === 'bixie_wood' ? 2 : 1,
           wave: 0,
           kills: 0,
-          spirit: 75,
+          spirit: 32,
           actId: this.peerPick.activeId,
           pasId: this.peerPick.passiveId,
           beasts: [],
@@ -703,7 +711,7 @@
 
       this.lastFrameMs = performance.now();
       this.syncAccum = 0;
-      this.showToast('⚡ 开局先点「聚灵抽牌」，左右相邻拼出异兽！');
+      this.showToast('🎲 点右下角「抽卡」，打怪掉金币，按左→右顺序拼出神兽！');
     }
 
     _loop(nowMs) {
@@ -727,11 +735,13 @@
       if (this.screen !== 'battle' || !this.selfSim) return;
 
       // Cap catch-up to 6s in smooth 50ms steps so returning from background WeChat reply stays smooth
-      let rem = Math.min(rawDt, 6.0);
-      while (rem > 0.0001 && this.screen === 'battle') {
-        const stepDt = Math.min(rem, 0.05);
-        rem -= stepDt;
-        this._stepBattleTick(stepDt);
+      if (!this.paused) {
+        let rem = Math.min(rawDt, 6.0);
+        while (rem > 0.0001 && this.screen === 'battle' && !this.paused) {
+          const stepDt = Math.min(rem, 0.05);
+          rem -= stepDt;
+          this._stepBattleTick(stepDt);
+        }
       }
 
       if (this.screen === 'battle') {
@@ -741,6 +751,7 @@
           netState: this.netState,
           peerOnline: this.peerOnline,
           aiLabel: this.aiLabel,
+          paused: this.paused,
           setup: this.setup,
           selfSim: this.selfSim,
           oppSnapshot: this.oppSnapshot,
@@ -767,13 +778,13 @@
           if (this.mode === 'pvp' && this.net) {
             this.net.send({ type: 'player_defeated', wave: this.selfSim.wave, kills: this.selfSim.kills }, true);
           }
-          this._finishMatch(false, '建木神树灵心耗尽，遗憾落败！');
+          this._finishMatch(false, '基地血量耗尽，遗憾落败！');
           return;
         } else if (ev.type === 'victory_clear') {
           if (this.mode === 'pvp' && this.net) {
             this.net.send({ type: 'player_cleared_16', kills: this.selfSim.kills }, true);
           }
-          this._finishMatch(true, '恭喜荡平全部 16 波山海妖潮，大获全胜！');
+          this._finishMatch(true, '恭喜守住全部 16 波怪物进攻，大获全胜！');
           return;
         }
       }
@@ -789,10 +800,10 @@
         const aiEvents = this.aiSim.step(dt) || [];
         for (const aev of aiEvents) {
           if (aev.type === 'defeat') {
-            this._finishMatch(true, this.aiLabel + ' 的建木失守，你赢得了胜利！');
+            this._finishMatch(true, this.aiLabel + ' 的基地失守，你赢得了胜利！');
             return;
           } else if (aev.type === 'victory_clear') {
-            this._finishMatch(false, this.aiLabel + ' 率先清完第 16 波妖王！');
+            this._finishMatch(false, this.aiLabel + ' 率先清完第 16 波 Boss！');
             return;
           }
         }
@@ -931,7 +942,6 @@
         const d = this.drag;
         this.drag = null;
         const pt = this._canvasCoords(e);
-        const dropHit = this.renderer.hitTest(pt.x, pt.y);
 
         if (!d.moved) {
           // Treated as a crisp tap!
@@ -943,13 +953,35 @@
           return;
         }
 
+        let heldCard = null;
+        if (d.source === 'bench') {
+          heldCard = this.selfSim.bench[d.index];
+        } else if (d.source === 'board') {
+          const srcCell = this.selfSim.cells[d.row] && this.selfSim.cells[d.row][d.col];
+          heldCard = this.selfSim._resolveMasterUnit(srcCell);
+        }
+
+        const dropHit = this.renderer.findSmartDropTarget(pt.x, pt.y, this.selfSim, heldCard, d);
+
         // Completed drag-and-drop!
         if (dropHit && dropHit.kind === 'recycle') {
           if (d.source === 'bench') {
-            this.selfSim.recycleFromBench(d.index);
-            this.showToast('🔥 炼化备战牌 +5 灵气');
+            const gain = this.selfSim.recycleFromBench(d.index);
+            if (gain > 0) this.showToast('💰 卖掉卡牌 +' + gain + ' 金币');
           } else if (d.source === 'board') {
-            this.selfSim.recycleFromBoard(d.col, d.row);
+            const gain = this.selfSim.recycleFromBoard(d.col, d.row);
+            if (gain > 0) this.showToast('💰 卖掉单位 +' + gain + ' 金币');
+          }
+          return;
+        }
+
+        if (dropHit && dropHit.kind === 'bench') {
+          if (d.source === 'board') {
+            const res = this.selfSim.moveBoardToBench(d.col, d.row, dropHit.index);
+            if (!res.ok && res.reason) this.showToast(res.reason);
+          } else if (d.source === 'bench') {
+            const res = this.selfSim.moveBenchToBench(d.index, dropHit.index);
+            if (!res.ok && res.reason) this.showToast(res.reason);
           }
           return;
         }
@@ -959,7 +991,8 @@
             const res = this.selfSim.placeBenchCard(d.index, dropHit.col, dropHit.row);
             if (!res.ok && res.reason) this.showToast(res.reason);
           } else if (d.source === 'board') {
-            this.selfSim.moveBoardUnit(d.col, d.row, dropHit.col, dropHit.row);
+            const res = this.selfSim.moveBoardUnit(d.col, d.row, dropHit.col, dropHit.row);
+            if (!res.ok && res.reason) this.showToast(res.reason);
           }
         }
       };
@@ -980,6 +1013,16 @@
 
       if (hit.kind === 'room_copy') {
         if (this.mode === 'pvp') this.copyRoomInviteLink();
+        return;
+      }
+
+      if (hit.kind === 'pause') {
+        this.paused = !this.paused;
+        SHZ.sfx.clack();
+        if (this.mode === 'pvp' && this.net) {
+          this.net.send({ type: 'pause_toggle', paused: this.paused }, true);
+        }
+        this.showToast(this.paused ? '⏸ 已暂停（暂停时仍可查看或调换阵型）' : '▶ 继续战斗');
         return;
       }
 
@@ -1039,29 +1082,44 @@
       if (hit.kind === 'recycle') {
         if (this.selected) {
           if (this.selected.source === 'bench') {
-            this.selfSim.recycleFromBench(this.selected.index);
-            this.showToast('🔥 炼化备战牌 +5 灵气');
+            const gain = this.selfSim.recycleFromBench(this.selected.index);
+            if (gain > 0) this.showToast('💰 卖掉卡牌 +' + gain + ' 金币');
           } else if (this.selected.source === 'board') {
-            this.selfSim.recycleFromBoard(this.selected.col, this.selected.row);
+            const gain = this.selfSim.recycleFromBoard(this.selected.col, this.selected.row);
+            if (gain > 0) this.showToast('💰 卖掉单位 +' + gain + ' 金币');
           }
           this.selected = null;
         } else {
-          this.showToast('先点选或拖入不需要的字牌即可炼化换灵气');
+          this.showToast('把不需要的字牌或场上单位拖到这里即可卖掉换金币');
         }
         return;
       }
 
       if (hit.kind === 'bench') {
+        if (this.selected && this.selected.source === 'board') {
+          const res = this.selfSim.moveBoardToBench(this.selected.col, this.selected.row, hit.index);
+          if (res.ok) {
+            this.selected = null;
+          } else if (res.reason) {
+            this.showToast(res.reason);
+          }
+          return;
+        }
+        if (this.selected && this.selected.source === 'bench') {
+          if (this.selected.index === hit.index) {
+            this.selected = null;
+          } else {
+            this.selfSim.moveBenchToBench(this.selected.index, hit.index);
+            this.selected = null;
+          }
+          return;
+        }
         if (!this.selfSim.bench[hit.index]) {
           this.selected = null;
           return;
         }
-        if (this.selected && this.selected.source === 'bench' && this.selected.index === hit.index) {
-          this.selected = null;
-        } else {
-          SHZ.sfx.clack();
-          this.selected = { source: 'bench', index: hit.index };
-        }
+        SHZ.sfx.clack();
+        this.selected = { source: 'bench', index: hit.index };
         return;
       }
 
@@ -1112,13 +1170,13 @@
       if (tal.target === 'enemy_unit' && this.targetingMode !== 'enemy_unit') {
         this.targetingMode = 'enemy_unit';
         this.targetingTimer = 5.0;
-        this.showToast('🎯 请点击上方对手异兽冰封，或再点一次自动冰封最强目标！');
+        this.showToast('🎯 点上方对手棋盘单位冰冻，或再点一次技能自动冰冻最强目标！');
         return;
       }
       if (tal.target === 'self_ranged' && this.targetingMode !== 'self_ranged') {
         this.targetingMode = 'self_ranged';
         this.targetingTimer = 5.0;
-        this.showToast('🏹 请点击己方远程单位赐福，或再点一次自动赐福！');
+        this.showToast('🏹 点己方远程单位加射程，或再点一次技能自动加！');
         return;
       }
 
@@ -1164,15 +1222,15 @@
       if (isVictory) SHZ.sfx.victory();
       else SHZ.sfx.defeat();
 
-      document.getElementById('endBadge').textContent = isVictory ? '🏆 山海称尊 · 胜利' : '🍂 建木倾颓 · 惜败';
+      document.getElementById('endBadge').textContent = isVictory ? '🏆 对局胜利' : '🍂 遗憾落败';
       document.getElementById('endBadge').className = 'end-badge ' + (isVictory ? 'win' : 'lose');
       document.getElementById('endReason').textContent = reasonText;
 
       const sim = this.selfSim;
       document.getElementById('endStats').innerHTML =
         '<div>坚守波次：<strong>第 ' + (sim ? sim.wave : 1) + ' 波</strong></div>' +
-        '<div>斩灭群妖：<strong>' + (sim ? sim.kills : 0) + ' 只</strong></div>' +
-        '<div>在场异兽：<strong>' + (sim ? sim.countBeastsOnBoard() : 0) + ' 尊</strong></div>';
+        '<div>击败怪物：<strong>' + (sim ? sim.kills : 0) + ' 只</strong></div>' +
+        '<div>在场神兽：<strong>' + (sim ? sim.countBeastsOnBoard() : 0) + ' 只</strong></div>';
 
       const btnRe = document.getElementById('btnRematch');
       btnRe.disabled = false;
@@ -1229,6 +1287,7 @@
         this.net = null;
       }
       this.screen = 'lobby';
+      this.paused = false;
       this.selfSim = null;
       this.aiSim = null;
       this._updateUrlRoomParam('');
@@ -1270,26 +1329,26 @@
       const activeIds = new Set((setup ? setup.roster : SHZ.BEASTS).map((b) => b.id));
 
       let html = '<div class="guide-sec">' +
-        '<h4>🎯 三十秒上手口诀</h4>' +
-        '<p>1. 点击底部<strong>「聚灵抽牌」</strong>补齐备战麻将字牌，拖到场地解锁格即可布防（或点选字牌再点格子）。</p>' +
-        '<p>2. 抽到<strong>「凿」</strong>拖到灰色<strong>「岩」</strong>格上开荒扩地；挖出金色<strong>「福」</strong>地可令上方异兽升级翻倍、攻速+25%。</p>' +
-        '<p>3. <strong>基础字兵二合一升星为 1.7倍伤害</strong>，前期优先铺满格子，满格后再合高星！</p>' +
-        '<p>4. <strong>山海异兽左右拼合</strong>：把同一异兽的两个单字（如「烛」与「龙」，左右顺序不限）放在<strong>水平相邻两格</strong>，瞬间化为 1×2 神兽牌匾！之后再抽到同名散字直接拖到神兽身上可<strong>灌注连升 2 级</strong>！</p>' +
+        '<h4>🎯 玩法快速说明</h4>' +
+        '<p>1. <strong>打怪掉金币、抽卡上阵</strong>：每打死一只小怪掉 <strong>1~2 金币</strong>，花 10 金币可补满 5 张抽卡区字牌（2 金币/张）。前期小怪血薄移速慢，先多铺基础兵稳住防线。</p>' +
+        '<p>2. <strong>场地与抽卡区自由互换</strong>：已经放到场上的字牌或神兽，随时可以<strong>拖回下方抽卡区空槽</strong>，或者<strong>直接拖到抽卡区的某张牌上互换位置</strong>；抽卡区内部也能拖到一起升星。</p>' +
+        '<p>3. <strong>按从左到右顺序拼神兽</strong>：同一神兽的两个单字必须按<strong>左字在左、右字在右</strong>水平相邻摆放（例如左边放「烛」、右边放「龙」），立刻合体成 1×2 神兽；单独放在场上的神兽单字会<strong>打瞌睡冒 zZZ</strong> 暂不攻击。合体后再抽到同名散字拖到神兽身上可直接<strong>连升 2 级</strong>！</p>' +
+        '<p>4. <strong>凿石头开宝地</strong>：抽到<strong>「凿」</strong>拖到灰色石头格附近即可自动吸附砸开空位；砸出金色<strong>「宝」</strong>地能让上面的单位攻速+25%、神兽升级速度翻倍。</p>' +
         '</div>';
 
-      html += '<div class="guide-sec"><h4>🐉 十二山海异兽图鉴' + (setup ? '（高亮为本局登场6兽）' : '') + '</h4><div class="beast-grid">';
+      html += '<div class="guide-sec"><h4>🐉 十二山海神兽合成表' + (setup ? '（高亮为本局登场6只）' : '') + '</h4><div class="beast-grid">';
       for (const b of SHZ.BEASTS) {
         const inMatch = activeIds.has(b.id);
         html += '<div class="beast-item ' + b.rarity + (inMatch ? ' active-roster' : ' dim-roster') + '">' +
-          '<div class="bi-top"><span class="bi-chars">「' + b.chars[0] + ' · ' + b.chars[1] + '」</span>' +
-          '<strong>' + b.name + '</strong><span class="bi-tag">' + (b.rarity === 'gold' ? '金品' : '紫品') + (inMatch && setup ? '·本局' : '') + '</span></div>' +
+          '<div class="bi-top"><span class="bi-chars">左「' + b.chars[0] + '」+ 右「' + b.chars[1] + '」</span>' +
+          '<strong>' + b.name + '</strong><span class="bi-tag">' + (b.rarity === 'gold' ? '金色' : '紫色') + (inMatch && setup ? '·本局' : '') + '</span></div>' +
           '<div class="bi-skill"><b>' + b.skillName + '：</b>' + b.skillDesc + '</div>' +
           '</div>';
       }
       html += '</div></div>';
 
       html += '<div class="guide-sec"><h4>⚖ 无广告纯公平承诺</h4>' +
-        '<p>双方共享完全一致的对称牌袋序列（凿子数、异兽成对散字、基础兵完全同量）、同天象、同选宝池与免费【护木令】，胜负 100% 取决于排兵布阵与灵宝博弈。</p></div>';
+        '<p>全程零广告，双方共享完全一致的抽牌序列（锤子数量、神兽成对字牌、基础兵完全相同）、同一张地图、同池选技能与免费开局免伤护盾。</p></div>';
 
       box.innerHTML = html;
     }
