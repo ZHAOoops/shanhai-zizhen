@@ -30,7 +30,7 @@
       this.maxHp = 5;
       this.hp = 5;
       this.shields = 1;
-      this.spirit = 10; // 开局 10 金币（刚好只够抽第一轮5张牌，抽完归零，靠打怪攒钱）
+      this.spirit = 20; // 开局 20 金币（原有 10 金币的两倍，开局容错更从容）
       this.cardsBought = 0; // 累计已买卡张数（买得越多，后续抽卡价格递增）
       this.kills = 0;
       this.wave = 0;
