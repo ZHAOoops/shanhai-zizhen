@@ -10,7 +10,7 @@
   SHZ.MAX_STAR = 6;
   SHZ.MAX_BEAST_LEVEL = 10; // 神兽 10 级满级（1级约 50 攻 -> 10级满级约 200 攻）
   SHZ.SUMMON_COST = 10;     // 首轮抽满5张卡基础花费10金币，随累计买卡次数递增
-  SHZ.FARM_YIELDS = [0, 1, 2, 3, 5, 8, 12];
+  SHZ.FARM_YIELDS = [0, 1, 2, 3, 4, 6, 8];
   SHZ.getFarmYield = function (star) {
     return SHZ.FARM_YIELDS[Math.min(6, Math.max(1, star || 1))] || 1;
   };
@@ -159,11 +159,11 @@
       ink: '#1b5e3a',
       atk: 0,
       range: 0,
-      interval: 4.5,
+      interval: 6.5,
       yieldAmt: 1,
       isRanged: false,
       stroke: 'hoe',
-      desc: '不打怪，每隔4.5秒自动产金币（1~6星每次产 1/2/3/5/8/12 金币）'
+      desc: '不打怪，每隔6.5秒自动产金币（1~6星每次产 1/2/3/4/6/8 金币）'
     },
     chisel: {
       id: 'chisel',
@@ -324,7 +324,7 @@
       isRanged: false,
       skillEvery: 5,
       skillName: '打怪爆钱',
-      skillDesc: '打钱核心！普通攻击有概率爆2金币，每打5下必掉 5 金币'
+      skillDesc: '打钱好手！普通攻击有概率爆1金币，每打5下必掉 3 金币'
     },
     {
       id: 'yinglong',
@@ -442,7 +442,7 @@
       icon: '💰',
       cd: 23,
       target: 'instant',
-      desc: '立刻获得 15 金币，如果抽卡区有空位再免费送你一把「铲子」挖空地'
+      desc: '立刻获得 12 金币，如果抽卡区有空位再免费送你一把「铲子」挖空地'
     },
     {
       id: 'nuwa_stone',

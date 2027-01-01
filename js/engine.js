@@ -30,7 +30,7 @@
       this.maxHp = 5;
       this.hp = 5;
       this.shields = 1;
-      this.spirit = 12; // 开局 12 金币（够抽第一轮5张牌+补1张起步，后续靠打小怪掉金币滚雪球）
+      this.spirit = 10; // 开局 10 金币（刚好只够抽第一轮5张牌，抽完归零，靠打怪攒钱）
       this.cardsBought = 0; // 累计已买卡张数（买得越多，后续抽卡价格递增）
       this.kills = 0;
       this.wave = 0;
@@ -151,9 +151,9 @@
 
     getSummonCost() {
       const batchNum = Math.floor((this.cardsBought || 0) / 5);
-      // 随累计买卡次数明显递增：10 -> 13 -> 16 -> 20 -> 24 -> 29 -> 34 -> 39...（封顶60金币/5张）
-      const steps = [10, 13, 16, 20, 24, 29];
-      let cost = batchNum < steps.length ? steps[batchNum] : Math.min(60, 29 + (batchNum - 5) * 5);
+      // 抽满5张价格快速递增：10 -> 16 -> 24 -> 34 -> 46 -> 60 -> 76 -> 95 -> 116...
+      const steps = [10, 16, 24, 34, 46, 60, 76, 95];
+      let cost = batchNum < steps.length ? steps[batchNum] : (95 + (batchNum - 7) * 22);
       if (this.passiveTalisman && this.passiveTalisman.id === 'hetu_luoshu') {
         cost = Math.max(6, Math.round(cost * 0.8));
       }
@@ -1017,12 +1017,12 @@
 
       if (tal.id === 'shennong_cauldron') {
         this.talismanCd = this.talismanMaxCd;
-        this.spirit += 15;
+        this.spirit += 12;
         const emptyIdx = this.bench.findIndex((x) => x === null);
         if (emptyIdx >= 0) {
           this.bench[emptyIdx] = { uid: NEXT_UID++, kind: 'tool', unitId: 'chisel', char: '铲' };
         }
-        this._pushFx({ kind: 'text', col: 3.5, row: 2.5, text: '+15金币！', color: '#82e0aa', ttl: 1.2 });
+        this._pushFx({ kind: 'text', col: 3.5, row: 2.5, text: '+12金币！', color: '#82e0aa', ttl: 1.2 });
         if (!this.isAI) SHZ.sfx.talisman();
         return { ok: true };
       }
@@ -1159,10 +1159,10 @@
 
     // 与 10~100 普通武器、50~200 神兽伤害精确匹配的怪物血量曲线（前期小怪能走出门，后期Boss不虚胖）
     _waveBaseHp(w) {
-      const curve = [0, 100, 180, 280, 390, 510, 640, 780, 940, 1110, 1290, 1480, 1680, 1890, 2110, 2340, 2580];
-      if (w <= 0) return 100;
+      const curve = [0, 95, 160, 240, 325, 415, 510, 615, 730, 855, 990, 1135, 1290, 1455, 1630, 1815, 2000];
+      if (w <= 0) return 95;
       if (w < curve.length) return curve[w];
-      return Math.round(2580 * Math.pow(1.13, w - 16));
+      return Math.round(2000 * Math.pow(1.13, w - 16));
     }
 
     _startNextWave() {
@@ -1184,7 +1184,7 @@
           hp: Math.round(baseHp * (isTank ? 1.24 : (isFast ? 0.82 : 1.0))),
           speed: isFast ? baseSpd * 1.14 : (isTank ? baseSpd * 0.86 : baseSpd),
           armor: (w >= 4 && isTank) ? 0.10 : 0,
-          reward: isTank ? 2 : 1,
+          reward: 1,
           color: '#1b1f24'
         });
       }
@@ -1200,7 +1200,7 @@
           hp: bhp,
           speed: Math.min(0.95, bossDef.speed * (0.85 + w * 0.015)),
           armor: 0.06,
-          reward: 15,
+          reward: 8,
           color: bossDef.color,
           skillCd: 6.5
         });
@@ -1761,8 +1761,8 @@
         const reach = Math.min(range + 0.5, dist(cx, cy, tPos.x, tPos.y) + 0.9);
         this._linePierceAttack(cx, cy, tPos.x, tPos.y, reach, isUltimate ? 4 : 2, dmg * (isUltimate ? 1.9 : 1.0), u, null, isFudi);
         this._pushStrike({ kind: 'spear_thrust', ox: cx, oy: cy, angle: ang, reach, color: '#d7bde2', dur: 0.24 });
-        if (isUltimate || this.fxRng() < 0.24) {
-          const bonus = isUltimate ? 5 : 2;
+        if (isUltimate || this.fxRng() < 0.18) {
+          const bonus = isUltimate ? 3 : 1;
           this.spirit += bonus;
           this._pushFx({ kind: 'text', col: cx, row: cy - 0.18, text: '+' + bonus + '🪙', color: '#f7dc6f', ttl: 0.8 });
         }
@@ -2018,7 +2018,7 @@
       this.thinkTimer = this.interval;
 
       const emptyCount = this.sim.bench.filter((x) => !x).length;
-      if (emptyCount >= 4 && this.sim.spirit >= this.sim.getActualSummonCost(emptyCount)) {
+      if (emptyCount >= 3 && this.sim.spirit >= this.sim.getActualSummonCost(emptyCount)) {
         this.sim.summonBatch();
         return;
       }
