@@ -378,16 +378,11 @@
       const describeBeastChar = (ch) => {
         const inRoster = (setup.roster || []).filter((b) => b.chars.includes(ch));
         const list = inRoster.length ? inRoster : (SHZ.CHAR_TO_BEASTS[ch] || []);
-        const recipes = list.map((b) => '左「' + b.chars[0] + '」+ 右「' + b.chars[1] + '」= ' + b.name);
+        const recipes = list.map((b) => b.chars[0] + ' + ' + b.chars[1] + ' → ' + b.name);
         return {
-          title: '神兽合成字「' + ch + '」',
-          badge: inRoster.length > 1 ? '可拼多只神兽' : '未合体单字',
+          pillText: recipes.length ? recipes.join('  ·  ') : (ch + '（合成神兽）'),
           badgeColor: '#7d3c98',
-          stats: recipes.length ? ('拼法：' + recipes.join('  /  ')) : '左右相邻拼成神兽',
-          lines: [
-            '干嘛用的：专门用来合成两字神兽！单独放场上会打瞌睡（冒zZZ）不会打怪。',
-            '怎么用：严格按「左字在左、右字在右」紧挨着横放两格，立刻变身占两格的强力神兽；若场上已有这只神兽，把此字拖给它吃可直接升 1 级（用不上也可卖掉返2金币）！'
-          ]
+          lines: []
         };
       };
 
@@ -402,39 +397,29 @@
           let interval = def.interval;
           if (sim.passiveTalisman && sim.passiveTalisman.id === 'jubao_basin') interval /= 1.35;
           return {
-            title: def.name + '（' + st + '星 · 产钱建筑）',
-            badge: st >= SHZ.MAX_STAR ? '已满6星' : '同星二合一升星',
+            title: def.name + ' ★' + st,
+            badge: st >= SHZ.MAX_STAR ? '满星' : '',
             badgeColor: '#1e8449',
-            stats: '产出：每次 +' + gain + ' 金币  |  速度：每 ' + interval.toFixed(1) + ' 秒产1次',
-            lines: [
-              '干嘛用的：不打怪，专门自动给你产金币（后期抽卡变贵时特别关键）。',
-              '怎么变强：两个同星级「钱田」拖到一起合并升星（1~6星每次产 1/2/3/4/6/8 金币）。'
-            ]
+            stats: '每 ' + interval.toFixed(1) + '秒 +' + gain + '金币',
+            lines: []
           };
         }
         let atk = def.atk * starMult;
         if (sim.passiveTalisman && sim.passiveTalisman.id === 'xingtian_drum') atk *= 1.30;
         const spdMult = 1 + (polishBonus || 0) + (onFudi ? 0.25 : 0);
         const aps = spdMult / def.interval;
-        const rng = def.range * (1 + (buffRangePerm || 0));
-        const usageMap = {
-          blade: '干嘛用的：以自身为圆心挥刀转一圈，周围射程内的怪物同时受高额群伤，最适合摆在道路拐弯处！',
-          spear: '干嘛用的：刺出长枪一下捅穿直线上最多 4 只怪，顺着直路摆一枪能串一排怪。',
-          bow: '干嘛用的：射程最远、射速最快的远程弓箭，放在后排空位也能跨格射怪。',
-          stomp: '干嘛用的：飞扑重爪砸地，同时震伤周围一圈（1.25格）怪物，并让怪减速 25% 走慢点。'
+        const shortMap = {
+          blade: '圆心一圈群伤',
+          spear: '直线穿透4怪',
+          bow: '远程高频单点',
+          stomp: '群伤减速25%'
         };
-        const lines = [
-          usageMap[unitId] || ('干嘛用的：' + def.desc),
-          '怎么变强：两个相同且同星级的武器拖到一起升 1 星（1星约10攻 → 6星满级约100攻）。'
-        ];
-        if (onFudi) lines.push('★ 当前正踩在金色宝地上：攻击速度额外 +25%！');
-        const typeTag = def.isRanged ? '远程单点' : ((unitId === 'blade' || unitId === 'stomp') ? '范围群伤' : '直线穿透');
         return {
-          title: def.name + '（' + st + '星 · ' + typeTag + '）',
-          badge: st >= SHZ.MAX_STAR ? '已满6星' : '最高6星',
+          title: def.name + ' ★' + st,
+          badge: onFudi ? '★宝地' : (st >= SHZ.MAX_STAR ? '满星' : ''),
           badgeColor: '#c96f18',
-          stats: '攻击：' + Math.round(atk) + '  |  攻速：' + aps.toFixed(2) + '次/秒  |  射程：' + rng.toFixed(1) + '格',
-          lines
+          stats: '攻' + Math.round(atk) + ' · 速' + aps.toFixed(1) + '/s · ' + (shortMap[unitId] || def.role),
+          lines: []
         };
       };
 
@@ -452,20 +437,29 @@
         if (sim.modifier.id === 'shuangshou_zhengfeng' && sim.opponentBeastIds.has(beastId)) atk *= 1.65;
         const spdMult = 1 + (polishBonus || 0) + (onFudi ? 0.25 : 0);
         const aps = spdMult / def.interval;
-        const rng = def.range * (1 + (buffRangePerm || 0));
-        const lines = [
-          '干嘛用的：' + def.skillDesc + '。',
-          '怎么升级：打怪涨经验（1级约50攻 → 10级满级约200攻）；再抽到「' + def.chars[0] + '」或「' + def.chars[1] + '」拖给它吃直接升1级（满级后喂字永久+12%攻速）！'
-        ];
-        if (onFudi) lines.push('★ 当前踩中金色宝地：攻速 +25%，且打怪升级经验 +50%！');
+        const shortBeastMap = {
+          qinglong: '三连风刃 · 邻格+12%攻速',
+          baihu: '暴击破甲 · 怪受伤+25%',
+          zhuque: '火雨轰炸4处并灼烧',
+          xuanwu: '寒潮群伤 · 冰冻1.4秒',
+          qilin: '五雷群伤 · 邻格+18%伤',
+          fenghuang: '烈焰穿透 · 眩晕群怪',
+          taotie: '吞杀残血 · 永久涨攻',
+          pixiu: '穿透攻击 · 概率爆金',
+          jiaolong: '水浪穿透 · 推退减速',
+          dapeng: '超远狂风 · 吹退群怪',
+          jiuwei: '按生命比例削血克Boss',
+          nianshou: '火球在怪间5连弹射'
+        };
+        const lines = [shortBeastMap[beastId] || def.skillName];
         const xpPart = typeof xp === 'number'
-          ? (isMax ? '  |  经验：已满10级' : ('  |  经验：' + Math.floor(xp) + '/' + xpNeed))
+          ? (isMax ? ' · 满级' : (' · ' + Math.floor(xp) + '/' + xpNeed))
           : '';
         return {
-          title: def.name + '（Lv.' + lv + '/' + maxLv + ' · 左「' + def.chars[0] + '」+右「' + def.chars[1] + '」）',
-          badge: isMax ? '已满10级' : (def.rarity === 'gold' ? '金色神兽' : '紫色神兽'),
+          title: def.name + ' Lv.' + lv,
+          badge: (onFudi ? '★' : '') + def.chars[0] + '+' + def.chars[1],
           badgeColor: def.rarity === 'gold' ? '#c9780e' : '#7d3c98',
-          stats: '攻击：' + Math.round(atk) + '  |  攻速：' + aps.toFixed(2) + '次/秒  |  射程：' + rng.toFixed(1) + '格' + xpPart,
+          stats: '攻' + Math.round(atk) + ' · 速' + aps.toFixed(1) + '/s' + xpPart,
           lines
         };
       };
@@ -479,17 +473,27 @@
           const ex = g.x + (pos.x + 0.5) * cs;
           const ey = g.y + (pos.y + 0.5) * cs;
           if (Math.hypot(px - ex, py - ey) <= cs * 0.44) {
-            const bDef = e.isBoss ? SHZ.BOSSES.find((b) => b.id === e.bossId) : null;
+            const bossShort = {
+              xiangliu: '毒雾减速2单位',
+              xingtian: '劈裂空地禁放兵',
+              jiuying: '周期水盾减伤',
+              hundun: '边走边少量回血'
+            };
+            if (!e.isBoss) {
+              return {
+                pillText: '小怪 · 血 ' + Math.max(1, Math.ceil(e.hp)) + '/' + e.maxHp + ' · +' + (e.reward || 1) + '金',
+                badgeColor: '#c0392b',
+                anchorX: ex,
+                anchorY: ey
+              };
+            }
             return {
-              title: e.isBoss ? ('Boss · ' + e.bossName) : ('怪物「' + e.char + '」'),
-              badge: e.isBoss ? '漏掉扣2颗心' : '漏掉扣1颗心',
+              title: e.bossName,
+              badge: '',
               badgeColor: '#c0392b',
-              stats: '血量：' + Math.max(1, Math.ceil(e.hp)) + ' / ' + e.maxHp + '  |  移速：' + e.speed.toFixed(2) + '格/秒  |  打死掉：+' + (e.reward || 1) + '金币',
-              lines: [
-                e.isBoss && bDef
-                  ? ('Boss技能：' + bDef.skillDesc + '（打死给神兽加大量经验并掉 8 金币）。')
-                  : '干嘛用的：正顺着路往你的「基地」走，在进基地前打死它就能拿到金币！'
-              ],
+              stats: '血 ' + Math.max(1, Math.ceil(e.hp)) + '/' + e.maxHp + (bossShort[e.bossId] ? (' · ' + bossShort[e.bossId]) : ''),
+              lines: [],
+              anchorX: ex,
               anchorY: ey
             };
           }
@@ -503,34 +507,17 @@
       if (hit.kind === 'self_cell') {
         const cell = sim.cells[hit.row] && sim.cells[hit.row][hit.col];
         if (!cell) return null;
+        const cx = g.x + (hit.col + 0.5) * g.cell;
         const cy = g.y + (hit.row + 0.5) * g.cell;
 
         if (cell.isRoad) {
           const path = setup.map.path;
-          const pStart = path[0];
           const pEnd = path[path.length - 1];
           if (hit.col === pEnd[0] && hit.row === pEnd[1]) {
             return {
-              title: '我方基地（当前 ' + sim.hp + '/' + sim.maxHp + ' 颗心）',
-              badge: sim.shields > 0 ? ('免伤盾×' + sim.shields) : '护盾已用完',
+              pillText: '基地 ' + sim.hp + '/' + sim.maxHp + '❤ · ' + (sim.shields > 0 ? ('护盾×' + sim.shields + '免伤') : '漏怪-1❤ Boss-2❤'),
               badgeColor: '#1e8449',
-              stats: '小怪进门 -1心  |  Boss进门 -2心  |  心扣光则本局落败',
-              lines: [
-                '干嘛用的：你要守护的终点老家！所有怪物都会沿着道路往这里走。',
-                sim.shields > 0
-                  ? '免伤盾保护中：下次有怪摸到基地时不会扣心，还会自动把快进门的怪震退并眩晕！'
-                  : '注意：免伤盾已经触发完了，千万别再漏怪进基地！'
-              ],
-              anchorY: cy
-            };
-          }
-          if (hit.col === pStart[0] && hit.row === pStart[1]) {
-            return {
-              title: '怪物出口（当前第 ' + Math.max(1, sim.wave) + ' 波）',
-              badge: '不能放兵',
-              badgeColor: '#e74c3c',
-              stats: '每波怪物从这里出发，沿着道路走向「基地」',
-              lines: ['干嘛用的：怪物的出生点。前期小怪血少走得慢，随波次增加会越来越肉、越走越快。'],
+              anchorX: cx,
               anchorY: cy
             };
           }
@@ -545,31 +532,30 @@
         if (master) {
           const onFudi = this.isMasterOnFudi(sim, master);
           const range = sim.getUnitEffectiveRange(master);
+          const ucx = g.x + (master.type === 'beast' ? master.col + 1.0 : master.col + 0.5) * g.cell;
           const rCircle = range > 0 ? {
-            cx: g.x + (master.type === 'beast' ? master.col + 1.0 : master.col + 0.5) * g.cell,
+            cx: ucx,
             cy: g.y + (master.row + 0.5) * g.cell,
             r: range * g.cell
           } : null;
 
           if (master.type === 'beast') {
             const info = describeBeast(master.beastId, master.level, master.xp, master.xpNeed, onFudi, master.divineWeapon, master.taotieBonus, master.polishBonus, master.buffRangePerm);
-            return Object.assign(info, { anchorY: cy, rangeCircle: rCircle });
+            return Object.assign(info, { anchorX: ucx, anchorY: cy, rangeCircle: rCircle });
           }
           if (master.type === 'base') {
             const info = describeBaseUnit(master.unitId, master.star, onFudi, master.polishBonus, master.buffRangePerm);
-            return Object.assign(info, { anchorY: cy, rangeCircle: rCircle });
+            return Object.assign(info, { anchorX: ucx, anchorY: cy, rangeCircle: rCircle });
           }
           if (master.type === 'beast_part') {
             const info = describeBeastChar(master.char);
-            return Object.assign(info, { anchorY: cy });
+            return Object.assign(info, { anchorX: cx, anchorY: cy });
           }
           if (master.type === 'tool') {
             return {
-              title: '铲子（开地工具）',
-              badge: '拖到岩石上用',
+              pillText: '铲子 · 挖岩石变空地',
               badgeColor: '#4a6572',
-              stats: '可挖开 1 块深色岩石  |  全挖完后喂给单位永久 +15% 攻速',
-              lines: ['干嘛用的：把它拖到深色凸起的岩石格上，就能挖出一格可放兵的空地（12%概率挖出金色★宝地）！'],
+              anchorX: cx,
               anchorY: cy
             };
           }
@@ -577,14 +563,9 @@
 
         if (cell.fudi) {
           return {
-            title: '★ 金色宝地（幸运增益格）',
-            badge: '强力风水格',
+            pillText: '★ 宝地 · 攻速+25% 经验+50%',
             badgeColor: '#c9780e',
-            stats: '站上面的单位：攻击速度 +25%  |  神兽打怪升级经验 +50%',
-            lines: [
-              '宝地什么意思：用铲子挖岩石时运气好（12%概率，遍地金格局45%）挖出来的黄金加成格！',
-              '怎么用最划算：把你的主力神兽或高星武器拖到这格上面，攻速直接快四分之一，神兽升级经验多拿50%（神兽占两格时只要左格或右格踩中宝地就生效）！'
-            ],
+            anchorX: cx,
             anchorY: cy
           };
         }
@@ -596,33 +577,29 @@
       if (hit.kind === 'bench') {
         const card = sim.bench[hit.index];
         const br = this.hitZones.bench[hit.index];
+        const ax = br ? (br.x + br.w * 0.5) : px;
         const ay = br ? br.y : this.layout.benchBar.y;
         if (!card) {
           return null;
         }
         if (card.kind === 'tool') {
           return {
-            title: '铲子（开地工具）',
-            badge: '挖岩石专用',
+            pillText: '铲子 · 挖岩石变空地',
             badgeColor: '#4a6572',
-            stats: '挖开 1 块深色岩石 → 变绿色空地（12%概率出金色★宝地）',
-            lines: [
-              '干嘛用的：把场上深色凸起的岩石挖成可以放兵的空地。',
-              '后期用法：等场上岩石全部挖光后，把铲子拖给任意武器或神兽可让它永久 +15% 攻速！'
-            ],
+            anchorX: ax,
             anchorY: ay
           };
         }
         if (card.kind === 'base') {
           const info = describeBaseUnit(card.unitId, card.star || 1, false, card.polishBonus, card.buffRangePerm);
-          return info ? Object.assign(info, { anchorY: ay }) : null;
+          return info ? Object.assign(info, { anchorX: ax, anchorY: ay }) : null;
         }
         if (card.kind === 'beast_part') {
-          return Object.assign(describeBeastChar(card.char), { anchorY: ay });
+          return Object.assign(describeBeastChar(card.char), { anchorX: ax, anchorY: ay });
         }
         if (card.kind === 'beast_whole') {
           const info = describeBeast(card.beastId, card.level, card.xp, card.xpNeed, false, card.divineWeapon, card.taotieBonus, card.polishBonus, card.buffRangePerm);
-          return info ? Object.assign(info, { anchorY: ay }) : null;
+          return info ? Object.assign(info, { anchorX: ax, anchorY: ay }) : null;
         }
       }
 
@@ -630,65 +607,60 @@
       if (hit.kind === 'active_talisman' && sim.activeTalisman) {
         const t = sim.activeTalisman;
         return {
-          title: '主动技能 · ' + t.name,
-          badge: sim.talismanCd <= 0 ? '已就绪可释放' : ('冷却剩 ' + sim.talismanCd.toFixed(1) + '秒'),
+          title: t.name,
+          badge: sim.talismanCd <= 0 ? '可释放' : (sim.talismanCd.toFixed(1) + 's'),
           badgeColor: '#7d3c98',
-          stats: '完整冷却时间：' + sim.talismanMaxCd + ' 秒（不耗金币，冷却好就能点）',
-          lines: ['干嘛用的：' + t.desc + '。'],
+          stats: t.shortDesc || t.desc,
+          lines: [],
+          anchorX: px,
           anchorY: this.layout.actionBar.y
         };
       }
       if (hit.kind === 'passive_talisman' && sim.passiveTalisman) {
         const p = sim.passiveTalisman;
         return {
-          title: '被动加成 · ' + p.name,
-          badge: '整局自动生效',
+          title: p.name,
+          badge: '被动',
           badgeColor: '#1e8449',
-          stats: '无需手动点击，整局自动提供增益',
-          lines: ['干嘛用的：' + p.desc + '。'],
+          stats: p.shortDesc || p.desc,
+          lines: [],
+          anchorX: px,
           anchorY: this.layout.actionBar.y
         };
       }
       if (hit.kind === 'modifier_info' && setup && setup.modifier) {
         const m = setup.modifier;
         return {
-          title: '本局特殊效果 · ' + m.name,
-          badge: '双方完全相同',
+          title: m.name,
+          badge: '词条',
           badgeColor: '#7d3c98',
-          stats: '对本局双方同时生效的全局规则',
-          lines: ['干嘛用的：' + m.desc],
+          stats: m.shortDesc || m.desc,
+          lines: [],
+          anchorX: px,
           anchorY: this.layout.centerBar.y
         };
       }
       if (hit.kind === 'recycle') {
         return {
-          title: '💰 卖掉换钱区',
-          badge: '回收换金币',
+          pillText: '卖掉 · 普+1 字+2 兽+(5+等级)',
           badgeColor: '#c96f18',
-          stats: '普通牌 +1金币  |  单字汉字牌 +2金币  |  高星按星级  |  神兽返 5+等级 金币',
-          lines: ['干嘛用的：卡手或者急缺 1~2 金币抽卡时，把抽卡区或场上的单位拖进来直接换成金币。'],
+          anchorX: px,
           anchorY: this.layout.benchBar.y
         };
       }
       if (hit.kind === 'summon') {
-        const emptySlots = sim.bench.filter((x) => !x).length;
         const fullCost = sim.getSummonCost();
-        const actualCost = sim.getActualSummonCost ? sim.getActualSummonCost(emptySlots) : fullCost;
         return {
-          title: '🎲 抽卡补牌',
-          badge: emptySlots > 0 ? ('花 ' + actualCost + ' 金币补 ' + emptySlots + ' 张') : '抽卡区已满',
+          pillText: '抽卡 · 5张 ' + fullCost + '金币',
           badgeColor: '#c96f18',
-          stats: '当前5张价：' + fullCost + ' 金币（已买 ' + (sim.cardsBought || 0) + ' 张 · 越买越贵）',
-          lines: [
-            '真随机概率：全卡池独立随机抽取（神兽单字 32% 略高于大刀/长枪/弓箭 12%、兽爪/钱田 11%、铲子 10%，12只神兽全进池不保底成对）。',
-            '涨价规则：每累计买满 5 张牌，抽卡价温和递增（10→12→15→18→22→26→30→35…），中后期记得摆「钱田」产金币！'
-          ],
+          anchorX: px,
           anchorY: this.layout.actionBar.y
         };
       }
 
       // 5. 对手小棋盘上的单位查看
       if (hit.kind === 'opp_cell' && state.oppSnapshot && state.oppSnapshot.grid) {
+        const ax = og.x + (hit.col + 0.5) * og.cell;
         const ay = og.y + (hit.row + 0.5) * og.cell;
         for (const item of state.oppSnapshot.grid) {
           if (!item.unit) continue;
@@ -697,31 +669,22 @@
           if (matchCell) {
             if (item.unit.t === 'B') {
               const info = describeBeast(item.unit.id, item.unit.lv || 1, null, 0, item.f, false, 0, 0, 0);
-              if (info) {
-                info.badge = '对手神兽';
-                return Object.assign(info, { anchorY: ay });
-              }
+              if (info) return Object.assign(info, { anchorX: ax, anchorY: ay });
             } else if (item.unit.t === 'b') {
               const info = describeBaseUnit(item.unit.id, item.unit.s || 1, item.f, 0, 0);
-              if (info) {
-                info.badge = '对手武器';
-                return Object.assign(info, { anchorY: ay });
-              }
+              if (info) return Object.assign(info, { anchorX: ax, anchorY: ay });
             } else if (item.unit.t === 'p') {
               const info = describeBeastChar(item.unit.ch);
-              info.badge = '对手未合体字';
-              return Object.assign(info, { anchorY: ay });
+              return Object.assign(info, { anchorX: ax, anchorY: ay });
             }
           }
         }
         const cellItem = state.oppSnapshot.grid.find((it) => it.c === hit.col && it.r === hit.row);
         if (cellItem && cellItem.f) {
           return {
-            title: '★ 对手的金色宝地',
-            badge: '幸运增益格',
+            pillText: '★ 宝地 · 攻速+25% 经验+50%',
             badgeColor: '#c9780e',
-            stats: '站上面的单位：攻击速度 +25%  |  神兽升级经验 +50%',
-            lines: ['宝地什么意思：用铲子挖岩石时（12%概率）挖出来的黄金格，对手把主力摆在上面会变强！'],
+            anchorX: ax,
             anchorY: ay
           };
         }
@@ -1846,36 +1809,29 @@
       if (u.type === 'beast_part') {
         const beasts = SHZ.CHAR_TO_BEASTS[u.char] || [];
         const hasGold = beasts.some((b) => b.rarity === 'gold');
-        const isLeft = beasts.some((b) => b.chars[0] === u.char);
-        const isRight = beasts.some((b) => b.chars[1] === u.char);
         const phase = (u.sleepPhase || 0) + this.time * 2.4;
-        const breath = 1 + Math.sin(phase) * 0.03;
+        const breath = 1 + Math.sin(phase) * 0.035;
 
-        // Jade/Gold rimmed waiting Beast character tile
-        fillRoundRect(ctx, x, y + 2, sz, sz - 1, 8, hasGold ? '#c79b4b' : '#a884c2');
-        const faceGrad = ctx.createLinearGradient(x, y, x, y + sz - 3);
-        faceGrad.addColorStop(0, '#ffffff');
-        faceGrad.addColorStop(1, hasGold ? '#f9e7ba' : '#efe0fa');
-        fillRoundRect(ctx, x, y, sz, sz - 3, 8, faceGrad);
-        strokeRoundRect(ctx, x, y, sz, sz - 3, 8, hasGold ? '#e09119' : '#9b59b6', 1.6);
-
-        // 轻微呼吸起伏的睡眠文字
+        // 地面柔和投影（无方块底板，汉字本体直接立于草地/宝地上）
         ctx.save();
-        ctx.translate(x + sz * 0.5, y + sz * 0.45);
+        ctx.beginPath();
+        ctx.ellipse(x + sz * 0.5, y + sz * 0.78, sz * 0.28, sz * 0.09, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(28, 44, 36, 0.15)';
+        ctx.fill();
+
+        // 轻微呼吸起伏的立体书法汉字本体
+        ctx.translate(x + sz * 0.5, y + sz * 0.52);
         ctx.scale(breath, 2 - breath);
-        ctx.fillStyle = hasGold ? '#9c4100' : '#5b2c6f';
-        ctx.font = 'bold ' + Math.floor(sz * 0.50) + 'px ' + FONT_SERIF;
+        ctx.font = 'bold ' + Math.floor(sz * 0.66) + 'px ' + FONT_SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255, 253, 246, 0.96)';
+        ctx.lineWidth = 4.2;
+        ctx.strokeText(u.char, 0, 0);
+        ctx.fillStyle = hasGold ? '#a64b00' : '#5e237d';
         ctx.fillText(u.char, 0, 0);
         ctx.restore();
-
-        const orderHint = (isLeft && !isRight) ? (u.char + '·放左') : ((!isLeft && isRight) ? ('放右·' + u.char) : '待合体');
-        ctx.fillStyle = hasGold ? '#b76e00' : '#7d3c98';
-        ctx.font = '600 ' + Math.max(8, Math.floor(sz * 0.19)) + 'px ' + FONT_UI;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(orderHint, x + sz * 0.5, y + sz * 0.82);
 
         // 未合体单字右上角飘浮睡眠小动画 z Z Z
         const zLetters = ['z', 'Z', 'Z'];
@@ -1900,57 +1856,68 @@
       }
 
       if (u.type === 'tool') {
-        fillRoundRect(ctx, x, y + 2, sz, sz - 1, 8, '#95a5a6');
-        fillRoundRect(ctx, x, y, sz, sz - 3, 8, '#eef4f8');
-        strokeRoundRect(ctx, x, y, sz, sz - 3, 8, '#7f8c8d', 1.4);
-        this._drawUnitIcon(ctx, 'chisel', x + sz * 0.5, y + sz * 0.48, sz * 0.34);
+        ctx.save();
+        ctx.beginPath();
+        ctx.ellipse(x + sz * 0.5, y + sz * 0.78, sz * 0.26, sz * 0.08, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(28, 44, 36, 0.14)';
+        ctx.fill();
+        ctx.restore();
+        this._drawUnitIcon(ctx, 'chisel', x + sz * 0.5, y + sz * 0.52, sz * 0.40);
         return;
       }
 
       const def = SHZ.BASE_UNITS[u.unitId];
-      // 图标攻击塔底座（青瓷立体托底 + 白瓷牌面，一眼与汉字合成牌区分开！）
-      fillRoundRect(ctx, x, y + 2.5, sz, sz - 1.5, 8, '#9fb8ad');
-      const faceGrad = ctx.createLinearGradient(x, y, x, y + sz - 3);
-      faceGrad.addColorStop(0, '#ffffff');
-      faceGrad.addColorStop(1, '#eaf1ee');
-      fillRoundRect(ctx, x, y, sz, sz - 3, 8, faceGrad);
-
       const canMerge = activeCard && (
         (activeCard.kind === 'base' && activeCard.unitId === u.unitId && (activeCard.star || 1) === u.star && u.star < SHZ.MAX_STAR) ||
         (activeCard.type === 'base' && activeCard.unitId === u.unitId && activeCard.star === u.star && activeCard.uid !== u.uid && u.star < SHZ.MAX_STAR)
       );
       const isRangedTarget = state.targetingMode === 'self_ranged' && def.isRanged;
 
-      strokeRoundRect(
-        ctx,
-        x,
-        y,
-        sz,
-        sz - 3,
-        8,
-        canMerge ? '#27ae60' : (isRangedTarget ? '#e67e22' : 'rgba(140, 158, 148, 0.65)'),
-        canMerge || isRangedTarget ? 2.4 : 1.2
-      );
+      if (canMerge || isRangedTarget) {
+        strokeRoundRect(
+          ctx,
+          x,
+          y,
+          sz,
+          sz - 2,
+          8,
+          canMerge ? '#27ae60' : '#e67e22',
+          2.4
+        );
+      }
+
+      // 地面柔和投影（无方块底板，武器图标直接立于草地/宝地上）
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(x + sz * 0.5, y + sz * 0.80, sz * 0.28, sz * 0.09, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(28, 44, 36, 0.16)';
+      ctx.fill();
+      ctx.restore();
 
       // Star pips at top
       const stars = Math.min(SHZ.MAX_STAR, u.star || 1);
-      ctx.fillStyle = stars >= 4 ? '#d35400' : '#b7850b';
+      ctx.save();
       ctx.font = 'bold ' + Math.max(8, Math.floor(sz * 0.21)) + 'px ' + FONT_UI;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      ctx.fillText('★'.repeat(stars), x + sz * 0.5, y + 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 2.4;
+      ctx.strokeText('★'.repeat(stars), x + sz * 0.5, y + 1);
+      ctx.fillStyle = stars >= 4 ? '#d35400' : '#c27c08';
+      ctx.fillText('★'.repeat(stars), x + sz * 0.5, y + 1);
+      ctx.restore();
 
       // 兵种专属图形图标（攻击时带后坐力/前冲微动效）
       ctx.save();
       const cx = x + sz * 0.5;
-      const cy = y + sz * 0.56;
+      const cy = y + sz * 0.55;
       ctx.translate(cx, cy);
       if (u.animTimer > 0) {
         const kick = Math.sin((u.animTimer / 0.26) * Math.PI) * 2.8;
         const ang = u.aimAngle || 0;
         ctx.translate(Math.cos(ang) * kick, Math.sin(ang) * kick);
       }
-      this._drawUnitIcon(ctx, u.unitId, 0, 0, sz * 0.31);
+      this._drawUnitIcon(ctx, u.unitId, 0, 0, sz * 0.38);
       ctx.restore();
 
       // Buff / Freeze overlays
@@ -2285,23 +2252,27 @@
     }
 
     _drawBenchMahjongCard(ctx, card, x, y, w, h, isSelected, roster, sim) {
+      if (isSelected) {
+        strokeRoundRect(ctx, x, y, w, h, 8, '#00a8a3', 2.2);
+      }
+
       if (card.kind === 'beast_whole') {
         const bDef = SHZ.BEAST_MAP[card.beastId];
         const isGold = !bDef || bDef.rarity === 'gold';
-        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, isGold ? '#c9933b' : '#9c72bd');
-        const g = ctx.createLinearGradient(x, y, x, y + h - 3);
-        g.addColorStop(0, isGold ? '#fffcf2' : '#fcf8ff');
-        g.addColorStop(1, isGold ? '#f8dc94' : '#e8cef8');
-        fillRoundRect(ctx, x, y, w, h - 3, 7, g);
-        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : (isGold ? '#da8c15' : '#8e44ad'), isSelected ? 2.4 : 1.6);
-        ctx.fillStyle = isGold ? '#7d3c04' : '#4a1c6b';
-        ctx.font = 'bold ' + Math.floor(Math.min(w * 0.44, h * 0.36)) + 'px ' + FONT_SERIF;
+        ctx.save();
+        ctx.font = 'bold ' + Math.floor(Math.min(w * 0.46, h * 0.42)) + 'px ' + FONT_SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(bDef ? bDef.name : (card.char || '神兽'), x + w * 0.5, y + h * 0.40, w - 4);
+        ctx.strokeStyle = 'rgba(255, 253, 246, 0.95)';
+        ctx.lineWidth = 3.2;
+        const nm = bDef ? bDef.name : (card.char || '神兽');
+        ctx.strokeText(nm, x + w * 0.5, y + h * 0.44, w - 4);
+        ctx.fillStyle = isGold ? '#8f4304' : '#521e75';
+        ctx.fillText(nm, x + w * 0.5, y + h * 0.44, w - 4);
         ctx.fillStyle = isGold ? '#a65a08' : '#6e348c';
         ctx.font = 'bold 9.5px ' + FONT_UI;
-        ctx.fillText('Lv.' + (card.level || 1) + ' 占两格', x + w * 0.5, y + h * 0.78, w - 4);
+        ctx.fillText('Lv.' + (card.level || 1), x + w * 0.5, y + h * 0.78, w - 4);
+        ctx.restore();
         return;
       }
 
@@ -2309,72 +2280,38 @@
         const matchBeasts = (roster || SHZ.BEASTS).filter((b) => b.chars.includes(card.char));
         const bRef = matchBeasts[0] || (SHZ.CHAR_TO_BEASTS[card.char] && SHZ.CHAR_TO_BEASTS[card.char][0]);
         const isGold = bRef && bRef.rarity === 'gold';
-        const hasLeft = matchBeasts.some((b) => b.chars[0] === card.char);
-        const hasRight = matchBeasts.some((b) => b.chars[1] === card.char);
-        const posHint = (hasLeft && !hasRight) ? '左' : ((!hasLeft && hasRight) ? '右' : '');
 
-        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, isGold ? '#c99748' : '#a884c2');
-        const g = ctx.createLinearGradient(x, y, x, y + h - 3);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(1, isGold ? '#fae6b9' : '#efe0fa');
-        fillRoundRect(ctx, x, y, w, h - 3, 7, g);
-        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : (isGold ? '#e09119' : '#9b59b6'), isSelected ? 2.4 : 1.5);
-
-        ctx.fillStyle = isGold ? '#9c4100' : '#5b2c6f';
-        ctx.font = 'bold ' + Math.floor(Math.min(w, h) * 0.50) + 'px ' + FONT_SERIF;
+        ctx.save();
+        ctx.shadowColor = 'rgba(36, 44, 40, 0.14)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 2;
+        ctx.font = 'bold ' + Math.floor(Math.min(w, h) * 0.62) + 'px ' + FONT_SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(card.char, x + w * 0.5, y + h * 0.42);
-
-        if (posHint) {
-          ctx.fillStyle = isGold ? '#a04000' : '#6c3483';
-          ctx.font = 'bold 8.5px ' + FONT_UI;
-          ctx.fillText(posHint, x + w - 8, y + 9);
-        }
-
-        const tag = matchBeasts.length > 1 ? '多神兽字' : (bRef ? bRef.name : '神兽字');
-        ctx.fillStyle = isGold ? '#b76e00' : '#7d3c98';
-        ctx.font = 'bold 9.5px ' + FONT_UI;
-        ctx.fillText(tag, x + w * 0.5, y + h * 0.79, w - 4);
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255, 253, 246, 0.96)';
+        ctx.lineWidth = 4;
+        ctx.strokeText(card.char, x + w * 0.5, y + h * 0.50);
+        ctx.fillStyle = isGold ? '#a64b00' : '#5e237d';
+        ctx.fillText(card.char, x + w * 0.5, y + h * 0.50);
+        ctx.restore();
         return;
       }
 
       if (card.kind === 'tool') {
-        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, '#95a5a6');
-        fillRoundRect(ctx, x, y, w, h - 3, 7, '#eef4f8');
-        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : '#7f8c8d', isSelected ? 2.4 : 1.4);
-        this._drawUnitIcon(ctx, 'chisel', x + w * 0.5, y + h * 0.40, Math.min(w, h) * 0.27);
-        ctx.fillStyle = '#2c3e50';
-        ctx.font = 'bold 9.5px ' + FONT_UI;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('铲子·挖石', x + w * 0.5, y + h * 0.79, w - 4);
+        this._drawUnitIcon(ctx, 'chisel', x + w * 0.5, y + h * 0.50, Math.min(w, h) * 0.36);
         return;
       }
-
-      const def = SHZ.BASE_UNITS[card.unitId];
-      fillRoundRect(ctx, x, y + 2, w, h - 1, 7, '#9fb8ad');
-      const g = ctx.createLinearGradient(x, y, x, y + h - 3);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(1, '#eaf1ee');
-      fillRoundRect(ctx, x, y, w, h - 3, 7, g);
-      strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : 'rgba(140,158,148,0.65)', isSelected ? 2.4 : 1.2);
 
       const star = card.star || 1;
       if (star > 1) {
         ctx.fillStyle = '#d35400';
-        ctx.font = 'bold 8.5px ' + FONT_UI;
+        ctx.font = 'bold 9px ' + FONT_UI;
         ctx.textAlign = 'right';
         ctx.fillText('★' + star, x + w - 4, y + 9);
       }
 
-      this._drawUnitIcon(ctx, card.unitId, x + w * 0.5, y + h * 0.41, Math.min(w, h) * 0.27);
-
-      ctx.fillStyle = '#2d3436';
-      ctx.font = 'bold 9.5px ' + FONT_UI;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(def.name, x + w * 0.5, y + h * 0.79, w - 4);
+      this._drawUnitIcon(ctx, card.unitId, x + w * 0.5, y + h * 0.50, Math.min(w, h) * 0.35);
     }
 
     _drawSelectionAndDragOverlay(ctx, state) {
@@ -2407,26 +2344,7 @@
           const sx = g.x + master.col * cs + 1;
           const sy = g.y + master.row * cs + 1;
           const sw = (master.type === 'beast' ? cs * 2 : cs) - 2;
-          strokeRoundRect(ctx, sx, sy, sw, cs - 2, 9, '#00cec9', 2.4);
-
-          // Compact unit info banner at top of selfGrid
-          let infoTxt = '';
-          if (master.type === 'beast') {
-            const bDef = SHZ.BEAST_MAP[master.beastId];
-            infoTxt = '【' + bDef.name + ' Lv.' + master.level + '】' + bDef.skillName + ' · 可换位置或拖回下方抽卡区';
-          } else if (master.type === 'base') {
-            const def = SHZ.BASE_UNITS[master.unitId];
-            infoTxt = '【' + def.name + ' ★' + master.star + '】' + def.desc + ' · 可拖回抽卡区';
-          } else {
-            infoTxt = '【' + master.char + '】按左→右阅读顺序放齐两个字唤醒神兽（单放时打瞌睡zZZ）';
-          }
-          fillRoundRect(ctx, g.x + 6, g.y + 4, g.w - 12, 22, 6, 'rgba(255, 253, 248, 0.94)');
-          strokeRoundRect(ctx, g.x + 6, g.y + 4, g.w - 12, 22, 6, '#00a8a3', 1.2);
-          ctx.fillStyle = '#1f2b27';
-          ctx.font = '11px ' + FONT_UI;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(infoTxt, g.x + g.w * 0.5, g.y + 15, g.w - 20);
+          strokeRoundRect(ctx, sx, sy, sw, cs - 2, 9, '#00a8a3', 2.2);
         }
       }
 
@@ -2439,6 +2357,9 @@
         let previewRange = 0;
         let labelChar = '?';
         let ghostIconId = null;
+        let ghostStar = 1;
+        let ghostGold = false;
+        let beastChars = null;
         let isBeastWide = false;
         let heldCard = null;
 
@@ -2449,13 +2370,20 @@
             labelChar = card.char;
             if (card.kind === 'base' && SHZ.BASE_UNITS[card.unitId]) {
               ghostIconId = card.unitId;
+              ghostStar = card.star || 1;
               previewRange = SHZ.BASE_UNITS[card.unitId].range || 0;
             } else if (card.kind === 'tool') {
               ghostIconId = 'chisel';
             } else if (card.kind === 'beast_whole' && SHZ.BEAST_MAP[card.beastId]) {
               isBeastWide = true;
-              labelChar = SHZ.BEAST_MAP[card.beastId].name;
-              previewRange = SHZ.BEAST_MAP[card.beastId].range || 0;
+              const bDef = SHZ.BEAST_MAP[card.beastId];
+              labelChar = bDef.name;
+              beastChars = bDef.chars;
+              ghostGold = bDef.rarity === 'gold';
+              previewRange = bDef.range || 0;
+            } else if (card.kind === 'beast_part') {
+              const beasts = SHZ.CHAR_TO_BEASTS[card.char] || [];
+              ghostGold = beasts.some((b) => b.rarity === 'gold');
             }
           }
         } else if (d.source === 'board') {
@@ -2466,13 +2394,19 @@
             previewRange = sim.getUnitEffectiveRange(master);
             if (master.type === 'beast') {
               isBeastWide = true;
-              labelChar = SHZ.BEAST_MAP[master.beastId].name;
+              const bDef = SHZ.BEAST_MAP[master.beastId];
+              labelChar = bDef.name;
+              beastChars = bDef.chars;
+              ghostGold = bDef.rarity === 'gold';
             } else if (master.type === 'base') {
               ghostIconId = master.unitId;
+              ghostStar = master.star || 1;
             } else if (master.type === 'tool') {
               ghostIconId = 'chisel';
             } else {
               labelChar = master.char;
+              const beasts = SHZ.CHAR_TO_BEASTS[master.char] || [];
+              ghostGold = beasts.some((b) => b.rarity === 'gold');
             }
           }
         }
@@ -2484,8 +2418,8 @@
           const hx = g.x + drawCol * cs;
           const hy = g.y + snapTarget.row * cs;
           const hw = isBeastWide ? cs * 2 : cs;
-          fillRoundRect(ctx, hx + 1, hy + 1, hw - 2, cs - 2, 8, 'rgba(255, 234, 167, 0.16)');
-          strokeRoundRect(ctx, hx + 1, hy + 1, hw - 2, cs - 2, 8, '#ffeaa7', 2.4);
+          fillRoundRect(ctx, hx + 1, hy + 1, hw - 2, cs - 2, 8, 'rgba(230, 126, 34, 0.14)');
+          strokeRoundRect(ctx, hx + 1, hy + 1, hw - 2, cs - 2, 8, '#e67e22', 2.2);
 
           if (previewRange > 0) {
             const rcx = hx + hw * 0.5;
@@ -2493,9 +2427,9 @@
             ctx.save();
             ctx.beginPath();
             ctx.arc(rcx, rcy, previewRange * cs, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(241, 196, 15, 0.11)';
+            ctx.fillStyle = 'rgba(46, 168, 120, 0.10)';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(241, 196, 15, 0.72)';
+            ctx.strokeStyle = 'rgba(30, 132, 73, 0.72)';
             ctx.lineWidth = 1.5;
             ctx.setLineDash([5, 4]);
             ctx.stroke();
@@ -2503,28 +2437,57 @@
           }
         } else if (snapTarget && snapTarget.kind === 'bench' && this.hitZones.bench[snapTarget.index]) {
           const br = this.hitZones.bench[snapTarget.index];
-          fillRoundRect(ctx, br.x, br.y, br.w, br.h, 9, 'rgba(0, 206, 201, 0.22)');
-          strokeRoundRect(ctx, br.x, br.y, br.w, br.h, 9, '#ffeaa7', 2.4);
+          fillRoundRect(ctx, br.x, br.y, br.w, br.h, 9, 'rgba(0, 168, 163, 0.16)');
+          strokeRoundRect(ctx, br.x, br.y, br.w, br.h, 9, '#00a8a3', 2.2);
         } else if (snapTarget && snapTarget.kind === 'recycle' && this.hitZones.recycle) {
           const rr = this.hitZones.recycle;
-          strokeRoundRect(ctx, rr.x, rr.y, rr.w, rr.h, 9, '#ffeaa7', 2.6);
+          strokeRoundRect(ctx, rr.x, rr.y, rr.w, rr.h, 9, '#e67e22', 2.4);
         }
 
-        // Draw floating ghost tile
+        // 纯本体悬浮拖拽（无方块底板：只拖动铲子、武器图标或汉字本体）
         ctx.save();
-        ctx.shadowColor = 'rgba(36, 44, 40, 0.25)';
-        ctx.shadowBlur = 12;
-        const gw = isBeastWide ? cs * 1.9 : cs * 0.96;
-        const gh = cs * 0.96;
-        fillRoundRect(ctx, gx - gw * 0.5, gy - gh * 0.5, gw, gh, 9, isBeastWide ? '#fff5dc' : '#ffffff');
-        strokeRoundRect(ctx, gx - gw * 0.5, gy - gh * 0.5, gw, gh, 9, '#e09119', 2.2);
+        ctx.shadowColor = 'rgba(22, 32, 28, 0.34)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 6;
         if (ghostIconId) {
-          this._drawUnitIcon(ctx, ghostIconId, gx, gy, cs * 0.32);
-        } else {
-          ctx.fillStyle = isBeastWide ? '#7d3c04' : '#5b2c6f';
-          ctx.font = 'bold ' + Math.floor(cs * 0.48) + 'px ' + FONT_SERIF;
+          this._drawUnitIcon(ctx, ghostIconId, gx, gy, cs * 0.44);
+          if (ghostStar > 1) {
+            ctx.shadowBlur = 0;
+            ctx.shadowOffsetY = 0;
+            ctx.font = 'bold ' + Math.max(9, Math.floor(cs * 0.22)) + 'px ' + FONT_UI;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.strokeStyle = 'rgba(255, 253, 248, 0.95)';
+            ctx.lineWidth = 2.6;
+            ctx.strokeText('★'.repeat(Math.min(SHZ.MAX_STAR, ghostStar)), gx, gy - cs * 0.38);
+            ctx.fillStyle = '#d35400';
+            ctx.fillText('★'.repeat(Math.min(SHZ.MAX_STAR, ghostStar)), gx, gy - cs * 0.38);
+          }
+        } else if (isBeastWide && beastChars) {
+          ctx.font = 'bold ' + Math.floor(cs * 0.62) + 'px ' + FONT_SERIF;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(255, 253, 248, 0.98)';
+          ctx.lineWidth = 5;
+          ctx.strokeText(beastChars[0], gx - cs * 0.42, gy);
+          ctx.strokeText(beastChars[1], gx + cs * 0.42, gy);
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.fillStyle = ghostGold ? '#8f4304' : '#521e75';
+          ctx.fillText(beastChars[0], gx - cs * 0.42, gy);
+          ctx.fillText(beastChars[1], gx + cs * 0.42, gy);
+        } else {
+          ctx.font = 'bold ' + Math.floor(cs * 0.72) + 'px ' + FONT_SERIF;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(255, 253, 248, 0.98)';
+          ctx.lineWidth = 5.2;
+          ctx.strokeText(labelChar, gx, gy);
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          ctx.fillStyle = ghostGold ? '#a64b00' : '#5e237d';
           ctx.fillText(labelChar, gx, gy);
         }
         ctx.restore();
@@ -2605,95 +2568,127 @@
         ctx.restore();
       }
 
-      const cardW = Math.min(W - 20, 356);
-      const padX = 12;
-      const innerW = cardW - padX * 2;
-
       ctx.save();
+      const ax = typeof info.anchorX === 'number' ? info.anchorX : W * 0.5;
+      const ay = typeof info.anchorY === 'number' ? info.anchorY : H * 0.5;
+      const selfTop = this.layout.selfGrid ? this.layout.selfGrid.y : H * 0.45;
+
+      // 单行极简胶囊标签（未合成单字组合、宝地、铲子、小怪等）
+      if (info.pillText) {
+        ctx.font = 'bold 12px ' + FONT_UI;
+        const pw = Math.min(W - 20, Math.max(104, Math.ceil(ctx.measureText(info.pillText).width) + 24));
+        const ph = 30;
+        const px = Math.max(10, Math.min(W - pw - 10, Math.round(ax - pw * 0.5)));
+        let py = ay >= selfTop - 8
+          ? Math.max(34, ay - ph - 20)
+          : Math.min(H - ph - 10, ay + 20);
+        py = Math.round(py);
+
+        ctx.shadowColor = 'rgba(36, 44, 40, 0.18)';
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 4;
+        fillRoundRect(ctx, px, py, pw, ph, 15, 'rgba(255, 253, 248, 0.98)');
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        strokeRoundRect(ctx, px, py, pw, ph, 15, info.badgeColor || '#7d3c98', 1.4);
+        ctx.fillStyle = '#242e2a';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(info.pillText, px + pw * 0.5, py + ph * 0.5, pw - 16);
+        ctx.restore();
+        return;
+      }
+
+      const padX = 11;
+      const maxInnerW = Math.min(W - 24, 286) - padX * 2;
+
+      ctx.font = 'bold 12.5px ' + FONT_UI;
+      const titleW = Math.ceil(ctx.measureText(info.title || '').width);
+      let badgeNeedW = 0;
+      if (info.badge) {
+        ctx.font = 'bold 10px ' + FONT_UI;
+        badgeNeedW = Math.ceil(ctx.measureText(info.badge).width) + 20;
+      }
+
       ctx.font = 'bold 11.5px ' + FONT_UI;
-      const statLines = this._wrapText(ctx, info.stats || '', innerW - 14);
+      const statLines = this._wrapText(ctx, info.stats || '', maxInnerW);
+      let maxTextW = titleW + badgeNeedW;
+      for (const sl of statLines) {
+        maxTextW = Math.max(maxTextW, Math.ceil(ctx.measureText(sl).width));
+      }
 
       ctx.font = '11.5px ' + FONT_UI;
       const bodyLines = [];
       for (const raw of (info.lines || [])) {
-        const wrapped = this._wrapText(ctx, raw, innerW);
-        for (const wl of wrapped) bodyLines.push(wl);
+        const wrapped = this._wrapText(ctx, raw, maxInnerW);
+        for (const wl of wrapped) {
+          bodyLines.push(wl);
+          maxTextW = Math.max(maxTextW, Math.ceil(ctx.measureText(wl).width));
+        }
       }
 
-      const headerH = 24;
-      const statsH = statLines.length > 0 ? (statLines.length * 16 + 10) : 0;
-      const bodyH = bodyLines.length * 16.5;
-      const footerH = info.pinned ? 14 : 0;
-      const cardH = 10 + headerH + (statsH ? statsH + 7 : 0) + bodyH + footerH + 10;
+      const cardW = Math.min(W - 20, Math.max(138, maxTextW + padX * 2 + 4));
+      const innerW = cardW - padX * 2;
+      const headerH = 21;
+      const statsH = statLines.length * 16;
+      const bodyH = bodyLines.length * 16;
+      const cardH = 9 + headerH + (statsH ? statsH + 2 : 0) + bodyH + 8;
 
-      const cardX = Math.round((W - cardW) * 0.5);
-      const ay = typeof info.anchorY === 'number' ? info.anchorY : H * 0.5;
-      const selfTop = this.layout.selfGrid ? this.layout.selfGrid.y : H * 0.45;
+      const cardX = Math.max(10, Math.min(W - cardW - 10, Math.round(ax - cardW * 0.5)));
       let cardY = ay >= selfTop - 8
-        ? Math.max(34, Math.min(ay - cardH - 22, selfTop - cardH - 6))
-        : Math.min(H - cardH - 10, ay + 24);
+        ? Math.max(34, ay - cardH - 20)
+        : Math.min(H - cardH - 10, ay + 20);
       cardY = Math.round(cardY);
 
-      ctx.shadowColor = 'rgba(36, 44, 40, 0.20)';
-      ctx.shadowBlur = 20;
-      ctx.shadowOffsetY = 6;
-      fillRoundRect(ctx, cardX, cardY, cardW, cardH, 12, 'rgba(255, 253, 248, 0.98)');
+      ctx.shadowColor = 'rgba(36, 44, 40, 0.18)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 5;
+      fillRoundRect(ctx, cardX, cardY, cardW, cardH, 11, 'rgba(255, 253, 248, 0.98)');
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
-      strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 12, info.badgeColor || '#c96f18', 1.5);
+      strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 11, info.badgeColor || '#c96f18', 1.4);
 
       // 标题 + 右上角定位标签
-      let curY = cardY + 10;
+      let curY = cardY + 8;
       let badgeW = 0;
       if (info.badge) {
         ctx.font = 'bold 10px ' + FONT_UI;
-        badgeW = Math.ceil(ctx.measureText(info.badge).width) + 14;
+        badgeW = Math.ceil(ctx.measureText(info.badge).width) + 12;
         const bx = cardX + cardW - padX - badgeW;
-        fillRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, '#f7f2e7');
-        strokeRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, info.badgeColor || '#c96f18', 1);
+        fillRoundRect(ctx, bx, curY + 1, badgeW, 16, 8, '#f7f2e7');
+        strokeRoundRect(ctx, bx, curY + 1, badgeW, 16, 8, info.badgeColor || '#c96f18', 1);
         ctx.fillStyle = info.badgeColor || '#c96f18';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(info.badge, bx + badgeW * 0.5, curY + 10);
+        ctx.fillText(info.badge, bx + badgeW * 0.5, curY + 9);
       }
 
       ctx.fillStyle = '#222b28';
-      ctx.font = 'bold 13px ' + FONT_UI;
+      ctx.font = 'bold 12.5px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(info.title || '', cardX + padX, curY + 10, innerW - badgeW - 6);
+      ctx.fillText(info.title || '', cardX + padX, curY + 9, innerW - badgeW - 4);
       curY += headerH;
 
-      // 核心数值高亮条
+      // 核心数值行
       if (statLines.length > 0) {
-        fillRoundRect(ctx, cardX + padX, curY, innerW, statsH, 7, '#fdf5e3');
-        strokeRoundRect(ctx, cardX + padX, curY, innerW, statsH, 7, '#ebd39e', 1);
         ctx.fillStyle = '#9a5206';
         ctx.font = 'bold 11.5px ' + FONT_UI;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
         for (let i = 0; i < statLines.length; i++) {
-          ctx.fillText(statLines[i], cardX + padX + 7, curY + 5 + i * 16);
+          ctx.fillText(statLines[i], cardX + padX, curY + i * 16);
         }
-        curY += statsH + 7;
+        curY += statsH + 2;
       }
 
-      // 通俗说明正文
+      // 极简效果行
       ctx.fillStyle = '#3e4a45';
       ctx.font = '11.5px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       for (let i = 0; i < bodyLines.length; i++) {
-        ctx.fillText(bodyLines[i], cardX + padX, curY + i * 16.5);
-      }
-      curY += bodyH;
-
-      if (info.pinned) {
-        ctx.fillStyle = '#8b9590';
-        ctx.font = '10px ' + FONT_UI;
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText('点任意处关闭说明', cardX + cardW - padX, cardY + cardH - 6);
+        ctx.fillText(bodyLines[i], cardX + padX, curY + i * 16);
       }
       ctx.restore();
     }
@@ -2737,20 +2732,15 @@
       }
 
       if (iconId === 'blade') {
-        // 大刀图标：弯月宽刃 + 金色护手 + 红绳刀柄
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(192, 57, 43, 0.13)';
-        ctx.fill();
-        // 刀身宽刃
+        // 大刀图标：纯本体弯月宽刃 + 金色护手 + 红绳刀柄
         ctx.beginPath();
         ctx.moveTo(-r * 0.18, r * 0.22);
         ctx.quadraticCurveTo(-r * 0.25, -r * 0.55, r * 0.76, -r * 0.78);
         ctx.quadraticCurveTo(r * 0.62, r * 0.08, r * 0.12, r * 0.32);
         ctx.closePath();
-        ctx.fillStyle = '#d6eaf8';
+        ctx.fillStyle = '#ebf5fb';
         ctx.fill();
-        ctx.lineWidth = Math.max(1.3, r * 0.13);
+        ctx.lineWidth = Math.max(1.4, r * 0.14);
         ctx.strokeStyle = '#922b21';
         ctx.stroke();
         // 金色护手
@@ -2772,13 +2762,9 @@
       }
 
       if (iconId === 'spear') {
-        // 长枪图标：斜向枪杆 + 鲜红枪缨 + 锐利寒铁枪尖
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(36, 113, 163, 0.13)';
-        ctx.fill();
+        // 长枪图标：纯本体斜向枪杆 + 鲜红枪缨 + 锐利寒铁枪尖
         ctx.strokeStyle = '#5d4037';
-        ctx.lineWidth = Math.max(1.8, r * 0.20);
+        ctx.lineWidth = Math.max(2.0, r * 0.22);
         ctx.beginPath();
         ctx.moveTo(-r * 0.76, r * 0.76);
         ctx.lineTo(r * 0.24, -r * 0.24);
@@ -2797,7 +2783,7 @@
         ctx.closePath();
         ctx.fillStyle = '#5dade2';
         ctx.fill();
-        ctx.lineWidth = Math.max(1.1, r * 0.11);
+        ctx.lineWidth = Math.max(1.3, r * 0.13);
         ctx.strokeStyle = '#1b4f72';
         ctx.stroke();
         ctx.restore();
@@ -2805,27 +2791,22 @@
       }
 
       if (iconId === 'bow') {
-        // 弓箭图标：弯弓满月 + 绷紧弓弦 + 搭弦金羽箭
+        // 弓箭图标：纯本体檀木金胎弯弓 + 银白弓弦 + 赤羽利箭（在绿草地上对比鲜明）
+        ctx.strokeStyle = '#fffdf8';
+        ctx.lineWidth = Math.max(1.3, r * 0.12);
         ctx.beginPath();
-        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(30, 132, 73, 0.13)';
-        ctx.fill();
-        // 弓弦
-        ctx.strokeStyle = '#7f8c8d';
-        ctx.lineWidth = Math.max(1.1, r * 0.10);
-        ctx.beginPath();
-        ctx.moveTo(-r * 0.68, -r * 0.18);
-        ctx.lineTo(r * 0.18, r * 0.68);
+        ctx.moveTo(-r * 0.68, -r * 0.20);
+        ctx.lineTo(r * 0.20, r * 0.68);
         ctx.stroke();
-        // 弯弓弧
-        ctx.strokeStyle = '#1e8449';
-        ctx.lineWidth = Math.max(2.0, r * 0.22);
+        // 檀木弯弓弧
+        ctx.strokeStyle = '#8e420e';
+        ctx.lineWidth = Math.max(2.4, r * 0.25);
         ctx.beginPath();
         ctx.arc(-r * 0.12, r * 0.12, r * 0.66, -Math.PI * 0.78, Math.PI * 0.28);
         ctx.stroke();
         // 搭弦羽箭
-        ctx.strokeStyle = '#b9770e';
-        ctx.lineWidth = Math.max(1.5, r * 0.16);
+        ctx.strokeStyle = '#c0392b';
+        ctx.lineWidth = Math.max(1.7, r * 0.17);
         ctx.beginPath();
         ctx.moveTo(-r * 0.42, r * 0.42);
         ctx.lineTo(r * 0.74, -r * 0.74);
@@ -2835,23 +2816,24 @@
         ctx.lineTo(r * 0.42, -r * 0.70);
         ctx.lineTo(r * 0.70, -r * 0.42);
         ctx.closePath();
-        ctx.fillStyle = '#d35400';
+        ctx.fillStyle = '#e74c3c';
         ctx.fill();
+        ctx.lineWidth = Math.max(1.0, r * 0.09);
+        ctx.strokeStyle = '#7b241c';
+        ctx.stroke();
         ctx.restore();
         return;
       }
 
       if (iconId === 'stomp') {
-        // 兽爪图标：琥珀肉垫 + 四枚锋利弧爪，与文字神兽彻底区分！
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(211, 84, 0, 0.13)';
-        ctx.fill();
-        // 底部大掌垫
+        // 兽爪图标：纯本体琥珀肉垫 + 四枚锋利弧爪
         ctx.beginPath();
         ctx.ellipse(0, r * 0.26, r * 0.44, r * 0.34, 0, 0, Math.PI * 2);
         ctx.fillStyle = '#d35400';
         ctx.fill();
+        ctx.lineWidth = Math.max(1.1, r * 0.10);
+        ctx.strokeStyle = '#7e3106';
+        ctx.stroke();
         // 四枚利爪趾
         const toes = [
           [-r * 0.52, -r * 0.16, -0.35],
@@ -2908,15 +2890,19 @@
     }
 
     _drawMiniTile(ctx, x, y, w, h, ch, color, stars, isBeastPart, isFrozen, unitId) {
-      fillRoundRect(ctx, x, y, w, h, 3, isBeastPart ? '#ede0f7' : '#eef4f2');
       if (!isBeastPart && unitId) {
-        this._drawUnitIcon(ctx, unitId, x + w * 0.5, y + h * 0.53, Math.min(w, h) * 0.34);
+        this._drawUnitIcon(ctx, unitId, x + w * 0.5, y + h * 0.53, Math.min(w, h) * 0.38);
       } else {
-        ctx.fillStyle = color;
-        ctx.font = 'bold ' + Math.max(8, Math.floor(h * 0.58)) + 'px ' + FONT_SERIF;
+        ctx.save();
+        ctx.font = 'bold ' + Math.max(8, Math.floor(h * 0.64)) + 'px ' + FONT_SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(255, 253, 248, 0.92)';
+        ctx.lineWidth = 2.2;
+        ctx.strokeText(ch, x + w * 0.5, y + h * 0.54);
+        ctx.fillStyle = color;
         ctx.fillText(ch, x + w * 0.5, y + h * 0.54);
+        ctx.restore();
       }
       if (stars > 1) {
         ctx.fillStyle = '#d35400';

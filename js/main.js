@@ -1408,28 +1408,37 @@
       const box = document.getElementById('guideBody');
       if (!box) return;
       const activeIds = new Set((setup ? setup.roster : SHZ.BEASTS).map((b) => b.id));
+      const shortGuideSkill = {
+        qinglong: '三连风刃 · 邻格+12%攻速',
+        baihu: '暴击破甲 · 怪受伤+25%',
+        zhuque: '火雨轰炸4处并灼烧',
+        xuanwu: '寒潮群伤 · 冰冻1.4秒',
+        qilin: '五雷群伤 · 邻格+18%伤',
+        fenghuang: '烈焰穿透 · 眩晕群怪',
+        taotie: '吞杀残血 · 永久涨攻',
+        pixiu: '穿透攻击 · 概率爆金',
+        jiaolong: '水浪穿透 · 推退减速',
+        dapeng: '超远狂风 · 吹退群怪',
+        jiuwei: '按生命比例削血克Boss',
+        nianshou: '火球在怪间5连弹射'
+      };
 
       let html = '<div class="guide-sec">' +
-        '<h4>🎯 玩法快速说明</h4>' +
-        '<p>1. <strong>打怪掉金币，抽卡温和涨价</strong>：开局 20 金币，小怪掉 <strong>1 金币</strong>。抽满 5 张牌按 10→12→15→18→22→26→30… 温和递增（中后期记得摆「钱田」产钱）。普通图标 1~6 星攻击约 <strong>10→100</strong>（大刀圆心一圈群伤、长枪穿透、弓箭远射、兽爪减速），相同同星拖一起升星。</p>' +
-        '<p>2. <strong>全卡池真随机抽卡</strong>：12 只神兽全部进池独立随机抽取（神兽单字 32%，略高于大刀/长枪/弓箭各 12%、兽爪/钱田各 11%、铲子 10%）。按<strong>左字在左、右字在右</strong>横放两格即合体 1×2 神兽（1~10 级满级攻击约 <strong>50→200</strong>）；单放汉字会<strong>打瞌睡冒 zZZ</strong>，同名散字喂给神兽<strong>升 1 级</strong>，凑不齐也可卖掉返 2 金币。</p>' +
-        '<p>3. <strong>铲子挖岩石、场地抽卡区互换</strong>：深色凸起巨石不可放兵，抽到<strong>「铲子」</strong>拖过去即可挖成绿色空地（概率挖出金色<strong>★宝地</strong>，攻速+25%、升级经验+50%）。场上任何单位都能随时<strong>拖回下方抽卡区或与抽卡区卡牌互换</strong>。</p>' +
-        '<p>4. <strong>悬停/长按看说明</strong>：电脑鼠标移到任意神兽/武器/宝地/怪物上（手机长按或点击宝地），即可弹出清晰的属性与用途说明卡。</p>' +
+        '<h4>核心规则</h4>' +
+        '<p>· <strong>升星与合成</strong>：同星图标二合一升星；神兽两字<strong>左前右后</strong>相邻合体，散字拖给神兽升1级。</p>' +
+        '<p>· <strong>挖石与调位</strong>：铲子拖到岩石格挖空地（概率出★宝地）；场上单位可随时拖回抽卡区或互换。</p>' +
         '</div>';
 
-      html += '<div class="guide-sec"><h4>🐉 十二山海神兽合成表（全池12只随机抽取）</h4><div class="beast-grid">';
+      html += '<div class="guide-sec"><h4>十二神兽合成表</h4><div class="beast-grid">';
       for (const b of SHZ.BEASTS) {
         const inMatch = activeIds.has(b.id);
         html += '<div class="beast-item ' + b.rarity + (inMatch ? ' active-roster' : ' dim-roster') + '">' +
-          '<div class="bi-top"><span class="bi-chars">左「' + b.chars[0] + '」+ 右「' + b.chars[1] + '」</span>' +
+          '<div class="bi-top"><span class="bi-chars">' + b.chars[0] + ' + ' + b.chars[1] + '</span>' +
           '<strong>' + b.name + '</strong><span class="bi-tag">' + (b.rarity === 'gold' ? '金色' : '紫色') + '</span></div>' +
-          '<div class="bi-skill"><b>' + b.skillName + '：</b>' + b.skillDesc + '</div>' +
+          '<div class="bi-skill">' + (shortGuideSkill[b.id] || b.skillName) + '</div>' +
           '</div>';
       }
       html += '</div></div>';
-
-      html += '<div class="guide-sec"><h4>⚖ 无广告纯公平承诺</h4>' +
-        '<p>全程零广告，全卡池每张牌独立真随机，对战双方适用完全相同的出率规则、同一张地图、不限时同池选技能与免费基地免伤护盾。</p></div>';
 
       box.innerHTML = html;
     }
