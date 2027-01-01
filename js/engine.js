@@ -151,9 +151,9 @@
 
     getSummonCost() {
       const batchNum = Math.floor((this.cardsBought || 0) / 5);
-      // 抽满5张价格快速递增：10 -> 16 -> 24 -> 34 -> 46 -> 60 -> 76 -> 95 -> 116...
-      const steps = [10, 16, 24, 34, 46, 60, 76, 95];
-      let cost = batchNum < steps.length ? steps[batchNum] : (95 + (batchNum - 7) * 22);
+      // 抽满5张价格温和递增：10 -> 12 -> 15 -> 18 -> 22 -> 26 -> 30 -> 35，之后每5张+5
+      const steps = [10, 12, 15, 18, 22, 26, 30, 35];
+      let cost = batchNum < steps.length ? steps[batchNum] : (35 + (batchNum - 7) * 5);
       if (this.passiveTalisman && this.passiveTalisman.id === 'hetu_luoshu') {
         cost = Math.max(6, Math.round(cost * 0.8));
       }
