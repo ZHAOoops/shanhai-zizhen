@@ -48,23 +48,8 @@
       if (found) modifier = found;
     }
 
-    let roster = [];
-    if (options.poolMode === 'all12') {
-      roster = SHZ.BEASTS.slice();
-    } else {
-      const golds = shuffleInPlace(SHZ.BEASTS.filter((b) => b.rarity === 'gold'), rng);
-      const purples = shuffleInPlace(SHZ.BEASTS.filter((b) => b.rarity === 'purple'), rng);
-      const pickedGolds = golds.slice(0, 3);
-      let pickedPurples = [];
-      if (pickedGolds.some((b) => b.family === 'dragon')) {
-        const pDragons = purples.filter((b) => b.family === 'dragon');
-        const pOthers = purples.filter((b) => b.family !== 'dragon');
-        pickedPurples.push(pDragons[0], pOthers[0], pOthers[1]);
-      } else {
-        pickedPurples = purples.slice(0, 3);
-      }
-      roster = pickedGolds.concat(pickedPurples);
-    }
+    // 全卡池开放：12 只神兽全部进池，不再做 12 选 6 缩池
+    const roster = SHZ.BEASTS.slice();
 
     const activePool = shuffleInPlace(SHZ.ACTIVE_TALISMANS.slice(), rng).slice(0, 3);
     const passivePool = shuffleInPlace(SHZ.PASSIVE_TALISMANS.slice(), rng).slice(0, 3);
@@ -84,67 +69,41 @@
   class SymmetricBagStream {
     constructor(matchSeed, roster, sideTag) {
       this.matchSeed = matchSeed >>> 0;
-      this.roster = roster;
+      this.roster = (roster && roster.length) ? roster : SHZ.BEASTS.slice();
       this.sideTag = sideTag || 'P1';
-      this.bagIndex = 0;
-      this.queue = [];
-      this.bonusPairPending = null;
-      this.bonusRng = mulberry32(hashSeed(matchSeed, 'chaohuang_' + this.sideTag));
+      this.rng = mulberry32(hashSeed(this.matchSeed, 'pure_random_draw_' + this.sideTag));
     }
 
-    _generateNextBag() {
-      const idx = this.bagIndex++;
-      const contentRng = mulberry32(hashSeed(this.matchSeed, 'bag_content_' + idx));
-      const bag = [];
-
-      const chiselCount = idx < 2 ? 3 : 2;
-      for (let i = 0; i < chiselCount; i++) {
-        bag.push({ kind: 'tool', unitId: 'chisel', char: '铲' });
-      }
-
-      const golds = this.roster.filter((b) => b.rarity === 'gold');
-      const purples = this.roster.filter((b) => b.rarity === 'purple');
-      for (let p = 0; p < 2; p++) {
-        const useGold = contentRng() < (idx === 0 ? 0.36 : 0.46);
-        const pool = useGold && golds.length ? golds : (purples.length ? purples : this.roster);
-        const chosen = pool[Math.floor(contentRng() * pool.length)];
-        bag.push({ kind: 'beast_part', char: chosen.chars[0], beastHint: chosen.id });
-        bag.push({ kind: 'beast_part', char: chosen.chars[1], beastHint: chosen.id });
-      }
-
-      const guaranteedBase = ['blade', 'spear', 'bow', 'stomp', 'farm'];
-      for (const uid of guaranteedBase) {
-        bag.push({ kind: 'base', unitId: uid, char: SHZ.BASE_UNITS[uid].char, star: 1 });
-      }
-      const extraBasePool = ['blade', 'spear', 'bow', 'stomp', 'blade', 'spear', 'bow', 'farm'];
-      while (bag.length < 15) {
-        const uid = extraBasePool[Math.floor(contentRng() * extraBasePool.length)];
-        bag.push({ kind: 'base', unitId: uid, char: SHZ.BASE_UNITS[uid].char, star: 1 });
-      }
-
-      const orderRng = mulberry32(hashSeed(this.matchSeed, 'bag_order_' + idx + '_' + this.sideTag));
-      shuffleInPlace(bag, orderRng);
-      this.queue.push(...bag);
-    }
-
+    // 每次抽卡完全独立真随机（不保底成对、不按固定牌袋塞牌）
+    // 概率分布：神兽单字 32%（高于任一普通图标与铲子，均摊到12神兽24字位） | 大刀12% | 长枪12% | 弓箭12% | 兽爪11% | 钱田11% | 铲子10%
     drawOne(chaohuangActive) {
-      if (this.queue.length < 4) {
-        this._generateNextBag();
+      const r = this.rng();
+      const toolRate = 0.10;
+      const beastRate = chaohuangActive ? 0.48 : 0.32;
+
+      if (r < toolRate) {
+        return { kind: 'tool', unitId: 'chisel', char: '铲' };
       }
-      const card = this.queue.shift();
-      if (chaohuangActive && card.kind === 'base') {
-        if (this.bonusPairPending) {
-          const ch = this.bonusPairPending;
-          this.bonusPairPending = null;
-          return { kind: 'beast_part', char: ch };
-        }
-        if (this.bonusRng() < 0.65) {
-          const b = this.roster[Math.floor(this.bonusRng() * this.roster.length)];
-          this.bonusPairPending = b.chars[1];
-          return { kind: 'beast_part', char: b.chars[0] };
-        }
+
+      if (r < toolRate + beastRate) {
+        const golds = this.roster.filter((b) => b.rarity === 'gold');
+        const purples = this.roster.filter((b) => b.rarity === 'purple');
+        // 金色神兽更稀有（占神兽单字的 42%，紫色占 58%），单字左右完全独立随机抽取
+        const pickGold = this.rng() < 0.42;
+        const pool = (pickGold && golds.length) ? golds : (purples.length ? purples : this.roster);
+        const chosen = pool[Math.floor(this.rng() * pool.length)];
+        const ch = chosen.chars[this.rng() < 0.5 ? 0 : 1];
+        return { kind: 'beast_part', char: ch, beastHint: chosen.id };
       }
-      return card;
+
+      // 剩余 58%（大爆发时 42%）按 12:12:12:11:11 分配给 5 种基础图标
+      const br = this.rng() * 58;
+      let uid = 'farm';
+      if (br < 12) uid = 'blade';
+      else if (br < 24) uid = 'spear';
+      else if (br < 36) uid = 'bow';
+      else if (br < 47) uid = 'stomp';
+      return { kind: 'base', unitId: uid, char: SHZ.BASE_UNITS[uid].char, star: 1 };
     }
   }
 

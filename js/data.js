@@ -508,7 +508,7 @@
       id: 'baishou_chaohuang',
       name: '神兽大爆发',
       tag: '爽局推荐',
-      desc: '当你场上拼出 3 只神兽后，后面抽卡会大量刷出神兽单字！'
+      desc: '当你场上拼出 2 只神兽后，后面随机抽到神兽汉字的概率大幅提高！'
     },
     {
       id: 'longmai_tongyuan',
@@ -532,7 +532,7 @@
       id: 'lingmai_fudi',
       name: '遍地金格',
       tag: '挖地惊喜',
-      desc: '开局送1块金色宝地，用铲子挖岩石有45%概率出金格（站上面升级翻倍、攻速+25%）！'
+      desc: '开局送1块金色宝地，用铲子挖岩石有45%概率出金格（站上面经验+50%、攻速+25%）！'
     },
     {
       id: 'fatian_xiangdi',
@@ -561,7 +561,7 @@
       char: '蛇',
       name: '九头蛇Boss',
       color: '#27ae60',
-      hpMult: 1.75,
+      hpMult: 1.55,
       speed: 0.65,
       skillDesc: '每隔7秒吐毒雾，让2个防守单位暂时变慢'
     },
@@ -570,7 +570,7 @@
       char: '刑',
       name: '巨斧战神Boss',
       color: '#c0392b',
-      hpMult: 1.85,
+      hpMult: 1.65,
       speed: 0.70,
       skillDesc: '每隔7秒劈裂1块空地，暂时不能放兵'
     },
@@ -579,7 +579,7 @@
       char: '婴',
       name: '水火怪Boss',
       color: '#2980b9',
-      hpMult: 1.9,
+      hpMult: 1.70,
       speed: 0.74,
       skillDesc: '每隔一段时间撑起水盾减少受到的伤害'
     },
@@ -588,7 +588,7 @@
       char: '沌',
       name: '混沌魔王Boss',
       color: '#8e44ad',
-      hpMult: 1.9,
+      hpMult: 1.75,
       speed: 0.80,
       skillDesc: '边走边少量回血，考验队伍集火伤害'
     }

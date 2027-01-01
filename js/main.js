@@ -1410,24 +1410,24 @@
       let html = '<div class="guide-sec">' +
         '<h4>🎯 玩法快速说明</h4>' +
         '<p>1. <strong>打怪掉金币，抽卡越买越贵</strong>：开局 10 金币（刚好抽首轮 5 张牌），打死一只小怪掉 <strong>1 金币</strong>。抽满 5 张牌按 10→16→24→34→46→60… 快速变贵（记得摆「钱田」产钱！）。普通武器图标 1~6 星攻击约 <strong>10→100</strong>，相同同星拖一起升星。</p>' +
-        '<p>2. <strong>汉字牌拼 10 级神兽</strong>：只有神兽合成牌是汉字！按<strong>左字在左、右字在右</strong>横放两格即合体 1×2 神兽（1~10 级满级攻击约 <strong>50→200</strong>）；单放汉字会<strong>打瞌睡冒 zZZ</strong>。再抽到同名散字喂给神兽可<strong>直接升 2 级</strong>！</p>' +
-        '<p>3. <strong>铲子挖岩石、场地抽卡区互换</strong>：深色凸起巨石不可放兵，抽到<strong>「铲子」</strong>拖过去即可挖成绿色空地（概率挖出金色<strong>★宝地</strong>，攻速+25%、升级翻倍）。场上任何单位都能随时<strong>拖回下方抽卡区或与抽卡区卡牌互换</strong>。</p>' +
-        '<p>4. <strong>悬停/长按看说明</strong>：电脑鼠标移到任意格子/神兽/武器/怪物上（手机长按或点击空地/宝地），即可弹出清晰的属性与用途说明卡。</p>' +
+        '<p>2. <strong>全卡池真随机抽卡</strong>：12 只神兽全部进池独立随机抽取（神兽单字 32%，略高于大刀/长枪/弓箭各 12%、兽爪/钱田各 11%、铲子 10%）。按<strong>左字在左、右字在右</strong>横放两格即合体 1×2 神兽（1~10 级满级攻击约 <strong>50→200</strong>）；单放汉字会<strong>打瞌睡冒 zZZ</strong>，同名散字喂给神兽<strong>升 1 级</strong>，凑不齐也可卖掉返 2 金币。</p>' +
+        '<p>3. <strong>铲子挖岩石、场地抽卡区互换</strong>：深色凸起巨石不可放兵，抽到<strong>「铲子」</strong>拖过去即可挖成绿色空地（概率挖出金色<strong>★宝地</strong>，攻速+25%、升级经验+50%）。场上任何单位都能随时<strong>拖回下方抽卡区或与抽卡区卡牌互换</strong>。</p>' +
+        '<p>4. <strong>悬停/长按看说明</strong>：电脑鼠标移到任意神兽/武器/宝地/怪物上（手机长按或点击宝地），即可弹出清晰的属性与用途说明卡。</p>' +
         '</div>';
 
-      html += '<div class="guide-sec"><h4>🐉 十二山海神兽合成表' + (setup ? '（高亮为本局登场6只）' : '') + '</h4><div class="beast-grid">';
+      html += '<div class="guide-sec"><h4>🐉 十二山海神兽合成表（全池12只随机抽取）</h4><div class="beast-grid">';
       for (const b of SHZ.BEASTS) {
         const inMatch = activeIds.has(b.id);
         html += '<div class="beast-item ' + b.rarity + (inMatch ? ' active-roster' : ' dim-roster') + '">' +
           '<div class="bi-top"><span class="bi-chars">左「' + b.chars[0] + '」+ 右「' + b.chars[1] + '」</span>' +
-          '<strong>' + b.name + '</strong><span class="bi-tag">' + (b.rarity === 'gold' ? '金色' : '紫色') + (inMatch && setup ? '·本局' : '') + '</span></div>' +
+          '<strong>' + b.name + '</strong><span class="bi-tag">' + (b.rarity === 'gold' ? '金色' : '紫色') + '</span></div>' +
           '<div class="bi-skill"><b>' + b.skillName + '：</b>' + b.skillDesc + '</div>' +
           '</div>';
       }
       html += '</div></div>';
 
       html += '<div class="guide-sec"><h4>⚖ 无广告纯公平承诺</h4>' +
-        '<p>全程零广告，双方共享完全一致的抽牌序列（铲子数量、神兽成对字牌、基础图标兵完全相同）、同一张地图、不限时同池选技能与免费基地免伤护盾。</p></div>';
+        '<p>全程零广告，全卡池每张牌独立真随机，对战双方适用完全相同的出率规则、同一张地图、不限时同池选技能与免费基地免伤护盾。</p></div>';
 
       box.innerHTML = html;
     }

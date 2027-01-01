@@ -35,8 +35,8 @@
       this.kills = 0;
       this.wave = 0;
       this.elapsed = 0;
-      this.nextWaveTime = 4.5; // 给玩家 4.5 秒从容抽卡摆阵时间
-      this.waveInterval = 21.0;
+      this.nextWaveTime = 3.0; // 开局 3 秒即出第一波，节奏更紧凑
+      this.waveInterval = 14.5; // 每波间隔由 21 秒缩短为 14.5 秒
       this.spawnQueue = [];
       this.spawnTimer = 0;
       this.dead = false;
@@ -205,7 +205,7 @@
       this.spirit -= actualCost;
       this.cardsBought = (this.cardsBought || 0) + emptyIndices.length;
 
-      const chaohuang = this.modifier.id === 'baishou_chaohuang' && this.countBeastsOnBoard() >= 3;
+      const chaohuang = this.modifier.id === 'baishou_chaohuang' && this.countBeastsOnBoard() >= 2;
       for (const slotIdx of emptyIndices) {
         const card = this.bag.drawOne(chaohuang);
         this.bench[slotIdx] = Object.assign({ uid: NEXT_UID++ }, card);
@@ -219,7 +219,9 @@
       if (!card) return 0;
       this.bench[benchIdx] = null;
       let gain = 1;
-      if (card.kind === 'base' && (card.star || 1) > 1) {
+      if (card.kind === 'beast_part') {
+        gain = 2;
+      } else if (card.kind === 'base' && (card.star || 1) > 1) {
         gain = card.star;
       } else if (card.kind === 'beast_whole') {
         gain = 5 + (card.level || 1);
@@ -241,6 +243,9 @@
       if (u.type === 'beast') {
         this._clearBoardUnit(u);
         gain = 5 + u.level;
+      } else if (u.type === 'beast_part') {
+        this._clearBoardUnit(u);
+        gain = 2;
       } else {
         this._clearBoardUnit(u);
         gain = u.star || 1;
@@ -380,7 +385,8 @@
           if ((cB.level || 1) >= maxLv) {
             cB.polishBonus = Math.min(0.60, (cB.polishBonus || 0) + 0.12);
           } else {
-            cB.level = Math.min(maxLv, (cB.level || 1) + 2);
+            cB.level = Math.min(maxLv, (cB.level || 1) + 1);
+            cB.xpNeed = Math.round((cB.xpNeed || 60) * 1.38 + 24);
             if (cB.level >= maxLv) cB.xp = cB.xpNeed || 100;
           }
           this.bench[fromIdx] = null;
@@ -602,7 +608,7 @@
         return { ok: true, action: 'merge' };
       }
 
-      // 3. 同名散字拖到已觉醒的对应神兽身上 -> 吞字直接升2级！
+      // 3. 同名散字拖到已觉醒的对应神兽身上 -> 吞字升1级！
       if (card.kind === 'beast_part' && existing.type === 'beast') {
         const bDef = SHZ.BEAST_MAP[existing.beastId];
         if (bDef && bDef.chars.includes(card.char)) {
@@ -613,9 +619,10 @@
             existing.polishBonus = Math.min(0.60, (existing.polishBonus || 0) + 0.12);
             tip = '满级精炼！攻速+12%';
           } else {
-            existing.level = Math.min(maxLv, existing.level + 2);
+            existing.level = Math.min(maxLv, existing.level + 1);
+            existing.xpNeed = Math.round((existing.xpNeed || 60) * 1.38 + 24);
             if (existing.level >= maxLv) existing.xp = existing.xpNeed;
-            tip = existing.level >= maxLv ? '吞字满级 Lv.10！' : ('吞字升至 Lv.' + existing.level + '！');
+            tip = existing.level >= maxLv ? '吞字满级 Lv.10！' : ('吞字升1级！Lv.' + existing.level);
           }
           existing.atkCount = Math.max(0, bDef.skillEvery - 1);
           this._pushFx({ kind: 'text', col: existing.col + 0.5, row: existing.row, text: tip, color: '#f1c40f', ttl: 1.1 });
@@ -723,7 +730,7 @@
         return { ok: true, action: 'merge' };
       }
 
-      // 场上散字喂给已觉醒同名神兽 -> 吞字升2级
+      // 场上散字喂给已觉醒同名神兽 -> 吞字升1级
       if (dstMaster && srcMaster.type === 'beast_part' && dstMaster.type === 'beast') {
         const bDef = SHZ.BEAST_MAP[dstMaster.beastId];
         if (bDef && bDef.chars.includes(srcMaster.char)) {
@@ -734,9 +741,10 @@
             dstMaster.polishBonus = Math.min(0.60, (dstMaster.polishBonus || 0) + 0.12);
             tip = '满级精炼！攻速+12%';
           } else {
-            dstMaster.level = Math.min(maxLv, dstMaster.level + 2);
+            dstMaster.level = Math.min(maxLv, dstMaster.level + 1);
+            dstMaster.xpNeed = Math.round((dstMaster.xpNeed || 60) * 1.38 + 24);
             if (dstMaster.level >= maxLv) dstMaster.xp = dstMaster.xpNeed;
-            tip = dstMaster.level >= maxLv ? '吞字满级 Lv.10！' : ('吞字升至 Lv.' + dstMaster.level + '！');
+            tip = dstMaster.level >= maxLv ? '吞字满级 Lv.10！' : ('吞字升1级！Lv.' + dstMaster.level);
           }
           dstMaster.atkCount = Math.max(0, bDef.skillEvery - 1);
           this._pushFx({ kind: 'text', col: dstMaster.col + 0.5, row: dstMaster.row, text: tip, color: '#f1c40f', ttl: 1.1 });
@@ -904,7 +912,7 @@
         beastId: beastDef.id,
         level: 1,
         xp: 0,
-        xpNeed: 36,
+        xpNeed: 60,
         atkCount: 0,
         cd: 0.18,
         animTimer: 0.32,
@@ -1159,10 +1167,10 @@
 
     // 与 10~100 普通武器、50~200 神兽伤害精确匹配的怪物血量曲线（前期小怪能走出门，后期Boss不虚胖）
     _waveBaseHp(w) {
-      const curve = [0, 95, 160, 240, 325, 415, 510, 615, 730, 855, 990, 1135, 1290, 1455, 1630, 1815, 2000];
-      if (w <= 0) return 95;
+      const curve = [0, 115, 172, 232, 295, 362, 435, 512, 595, 685, 780, 885, 995, 1115, 1245, 1385, 1535];
+      if (w <= 0) return 115;
       if (w < curve.length) return curve[w];
-      return Math.round(2000 * Math.pow(1.13, w - 16));
+      return Math.round(1535 * Math.pow(1.13, w - 16));
     }
 
     _startNextWave() {
@@ -1181,7 +1189,7 @@
         this.spawnQueue.push({
           char: ch,
           isBoss: false,
-          hp: Math.round(baseHp * (isTank ? 1.24 : (isFast ? 0.82 : 1.0))),
+          hp: Math.round(baseHp * (isTank ? 1.30 : (isFast ? 0.90 : 1.0))),
           speed: isFast ? baseSpd * 1.14 : (isTank ? baseSpd * 0.86 : baseSpd),
           armor: (w >= 4 && isTank) ? 0.10 : 0,
           reward: 1,
@@ -1248,7 +1256,7 @@
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
           const spec = this.spawnQueue.shift();
-          this.spawnTimer = spec.isBoss ? 0.95 : Math.max(0.32, 0.56 - this.wave * 0.015);
+          this.spawnTimer = spec.isBoss ? 0.85 : Math.max(0.28, 0.50 - this.wave * 0.014);
           this.enemies.push({
             uid: NEXT_UID++,
             char: spec.char,
@@ -1874,8 +1882,8 @@
       }
 
       if (sourceBeast && sourceBeast.type === 'beast') {
-        let xpGain = e.hp <= 0 ? (e.isBoss ? 48 : 10) : 2.5;
-        if (isFudi) xpGain *= 2.0;
+        let xpGain = e.hp <= 0 ? (e.isBoss ? 18 : 4) : 0.25;
+        if (isFudi) xpGain *= 1.5;
         if (this.passiveTalisman && this.passiveTalisman.id === 'shanhai_scroll') xpGain *= 1.5;
         this._grantBeastXp(sourceBeast, xpGain);
       }
@@ -1908,7 +1916,7 @@
       while (beast.xp >= beast.xpNeed && beast.level < maxLv) {
         beast.xp -= beast.xpNeed;
         beast.level += 1;
-        beast.xpNeed = Math.round(beast.xpNeed * 1.25 + 12);
+        beast.xpNeed = Math.round(beast.xpNeed * 1.38 + 24);
         if (beast.level >= maxLv) {
           beast.xp = beast.xpNeed;
         }
@@ -2017,8 +2025,22 @@
       if (this.thinkTimer > 0) return;
       this.thinkTimer = this.interval;
 
+      // 抽卡区同种同星基础图标优先自动二合一腾格子
+      for (let i = 0; i < this.sim.bench.length; i++) {
+        for (let j = i + 1; j < this.sim.bench.length; j++) {
+          const a = this.sim.bench[i];
+          const b = this.sim.bench[j];
+          if (a && b && a.kind === 'base' && b.kind === 'base' &&
+              a.unitId === b.unitId && (a.star || 1) === (b.star || 1) && (a.star || 1) < SHZ.MAX_STAR) {
+            this.sim.moveBenchToBench(i, j);
+            return;
+          }
+        }
+      }
+
       const emptyCount = this.sim.bench.filter((x) => !x).length;
-      if (emptyCount >= 3 && this.sim.spirit >= this.sim.getActualSummonCost(emptyCount)) {
+      if ((emptyCount >= 2 && this.sim.spirit >= this.sim.getActualSummonCost(emptyCount)) ||
+          (emptyCount >= 1 && this.sim.spirit >= this.sim.getSummonCost())) {
         this.sim.summonBatch();
         return;
       }
@@ -2053,6 +2075,9 @@
         }
       }
 
+      // 若抽卡区已有成对的左+右神兽字，腾出相邻两格直接唤醒
+      if (this._tryFuseBenchBeastPair()) return;
+
       for (let i = 0; i < this.sim.bench.length; i++) {
         const card = this.sim.bench[i];
         if (!card || card.kind !== 'base') continue;
@@ -2084,10 +2109,17 @@
 
       if (freeCells.length <= 1) {
         if (this._mergeAnyBoardPair()) return;
-        const orphanBench = this.sim.bench.findIndex((c) => c !== null && c.kind === 'base');
-        if (freeCells.length === 0 && emptyCount === 0 && orphanBench >= 0) {
-          this.sim.recycleFromBench(orphanBench);
-          return;
+        if (freeCells.length === 0 && emptyCount <= 1) {
+          const orphanBase = this.sim.bench.findIndex((c) => c !== null && c.kind === 'base');
+          if (orphanBase >= 0) {
+            this.sim.recycleFromBench(orphanBase);
+            return;
+          }
+          const orphanPart = this.sim.bench.findIndex((c) => c !== null && c.kind === 'beast_part');
+          if (orphanPart >= 0) {
+            this.sim.recycleFromBench(orphanPart);
+            return;
+          }
         }
       }
 
@@ -2222,6 +2254,47 @@
               return true;
             }
             seen[key] = { col: c, row: r };
+          }
+        }
+      }
+      return false;
+    }
+
+    _tryFuseBenchBeastPair() {
+      for (let i = 0; i < this.sim.bench.length; i++) {
+        const ca = this.sim.bench[i];
+        if (!ca || ca.kind !== 'beast_part') continue;
+        for (let j = 0; j < this.sim.bench.length; j++) {
+          if (i === j) continue;
+          const cb = this.sim.bench[j];
+          if (!cb || cb.kind !== 'beast_part') continue;
+          if (!this.sim._findMatchingBeastOrdered(ca.char, cb.char)) continue;
+
+          for (let r = 0; r < SHZ.GRID_ROWS; r++) {
+            for (let c = 0; c < SHZ.GRID_COLS - 1; c++) {
+              const c1 = this.sim.cells[r][c];
+              const c2 = this.sim.cells[r][c + 1];
+              if (c1.isRoad || !c1.unlocked || c2.isRoad || !c2.unlocked) continue;
+              if (c1.craterTimer > 0 || c2.craterTimer > 0) continue;
+              if ((c1.unit && c1.unit.type === 'beast') || (c2.unit && c2.unit.type === 'beast')) continue;
+              if ((c1.unit && c1.unit.type === 'beast_right') || (c2.unit && c2.unit.type === 'beast_right')) continue;
+
+              if (c1.unit) {
+                const eb = this.sim.bench.findIndex((x, k) => !x && k !== i && k !== j);
+                if (eb >= 0) this.sim.moveBoardToBench(c, r, eb);
+                else this.sim.recycleFromBoard(c, r);
+              }
+              if (c2.unit) {
+                const eb = this.sim.bench.findIndex((x, k) => !x && k !== i && k !== j);
+                if (eb >= 0) this.sim.moveBoardToBench(c + 1, r, eb);
+                else this.sim.recycleFromBoard(c + 1, r);
+              }
+              if (!c1.unit && !c2.unit) {
+                this.sim.placeBenchCard(i, c, r);
+                if (this.sim.bench[j]) this.sim.placeBenchCard(j, c + 1, r);
+                return true;
+              }
+            }
           }
         }
       }
