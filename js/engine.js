@@ -30,7 +30,7 @@
       this.maxHp = 5;
       this.hp = 5;
       this.shields = 1;
-      this.spirit = 32; // 开局 32 金币（抽满5张仅需10金币，够连抽3轮铺场！）
+      this.spirit = 12; // 开局 12 金币（够抽第一轮5张牌+补1张起步，后续靠打小怪掉金币滚雪球）
       this.kills = 0;
       this.wave = 0;
       this.elapsed = 0;
@@ -59,13 +59,13 @@
       this.activeTalisman = a;
       this.passiveTalisman = p;
       this.talismanMaxCd = this._calcMaxCd(a.cd);
-      this.talismanCd = 4;
+      this.talismanCd = 10;
 
       if (this.modifier.id === 'lingshu_liuzhuan') {
-        this.spirit += 10;
+        this.spirit += 5;
       }
       if (p.id === 'hetu_luoshu') {
-        this.spirit += 6;
+        this.spirit += 4;
       }
       if (p.id === 'bixie_wood') {
         this.maxHp = 6;
@@ -278,7 +278,7 @@
           uid: master.uid || NEXT_UID++,
           kind: 'tool',
           unitId: 'chisel',
-          char: '凿'
+          char: '铲'
         };
       }
       if (master.type === 'beast') {
@@ -326,7 +326,7 @@
           uid: card.uid || NEXT_UID++,
           type: 'tool',
           unitId: 'chisel',
-          char: '凿',
+          char: '铲',
           col,
           row
         };
@@ -497,7 +497,7 @@
       const cell = this.cells[row][col];
       if (cell.isRoad) return { ok: false, reason: '路上不能放兵，拖到旁边格子里吧' };
 
-      // 锤子「凿」
+      // 工具「铲子」
       if (card.kind === 'tool' && card.unitId === 'chisel') {
         if (!cell.unlocked) {
           cell.unlocked = true;
@@ -523,10 +523,10 @@
           if (!this.isAI) SHZ.sfx.merge();
           return { ok: true, action: 'polish' };
         }
-        return { ok: false, reason: '把「凿」拖到灰色石头格上即可砸开空位' };
+        return { ok: false, reason: '把「铲子」拖到深色岩石上即可挖出空位' };
       }
 
-      if (!cell.unlocked) return { ok: false, reason: '这块石头还没用「凿」砸开' };
+      if (!cell.unlocked) return { ok: false, reason: '这块岩石还没用「铲子」挖开' };
       if (cell.craterTimer > 0) return { ok: false, reason: '地面被Boss震裂中，稍等几秒恢复' };
 
       // 放置收回到抽卡区的整只 1x2 神兽
@@ -616,7 +616,7 @@
       const srcMaster = this._resolveMasterUnit(srcCell);
       if (!srcMaster) return { ok: false };
 
-      // 场上搁置的「凿」拖到石头上直接开地！
+      // 场上搁置的「铲子」拖到岩石上直接挖开！
       if (srcMaster.type === 'tool' && !dstCell.isRoad && !dstCell.unlocked) {
         this._clearBoardUnit(srcMaster);
         dstCell.unlocked = true;
@@ -980,12 +980,12 @@
 
       if (tal.id === 'shennong_cauldron') {
         this.talismanCd = this.talismanMaxCd;
-        this.spirit += 18;
+        this.spirit += 12;
         const emptyIdx = this.bench.findIndex((x) => x === null);
         if (emptyIdx >= 0) {
-          this.bench[emptyIdx] = { uid: NEXT_UID++, kind: 'tool', unitId: 'chisel', char: '凿' };
+          this.bench[emptyIdx] = { uid: NEXT_UID++, kind: 'tool', unitId: 'chisel', char: '铲' };
         }
-        this._pushFx({ kind: 'text', col: 3.5, row: 2.5, text: '+18金币！', color: '#82e0aa', ttl: 1.2 });
+        this._pushFx({ kind: 'text', col: 3.5, row: 2.5, text: '+12金币！', color: '#82e0aa', ttl: 1.2 });
         if (!this.isAI) SHZ.sfx.talisman();
         return { ok: true };
       }
@@ -1122,10 +1122,10 @@
 
     // 前期温和爽快、中后期循序渐进的怪物血量曲线
     _waveBaseHp(w) {
-      if (w <= 1) return 18;
-      if (w === 2) return 28;
-      if (w === 3) return 42;
-      return Math.round(42 * Math.pow(1.24, w - 3) + (w - 3) * 14);
+      if (w <= 1) return 26;
+      if (w === 2) return 40;
+      if (w === 3) return 58;
+      return Math.round(58 * Math.pow(1.24, w - 3) + (w - 3) * 16);
     }
 
     _startNextWave() {

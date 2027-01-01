@@ -99,7 +99,7 @@
 
       const chiselCount = idx < 2 ? 3 : 2;
       for (let i = 0; i < chiselCount; i++) {
-        bag.push({ kind: 'tool', unitId: 'chisel', char: '凿' });
+        bag.push({ kind: 'tool', unitId: 'chisel', char: '铲' });
       }
 
       const golds = this.roster.filter((b) => b.rarity === 'gold');

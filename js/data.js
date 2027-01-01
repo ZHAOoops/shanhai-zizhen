@@ -82,7 +82,7 @@
     blade: {
       id: 'blade',
       char: '刃',
-      name: '刃兵',
+      name: '大刀',
       role: '挥刀高伤',
       color: '#c0392b',
       ink: '#8e1e14',
@@ -93,13 +93,13 @@
       aoe: 0,
       isRanged: false,
       stroke: 'slash',
-      desc: '从字里挥出大刀劈砍怪物，单下伤害最高'
+      desc: '挥出大刀劈砍怪物，单下伤害最高'
     },
     spear: {
       id: 'spear',
       char: '矛',
-      name: '矛兵',
-      role: '长矛穿透',
+      name: '长枪',
+      role: '直线穿透',
       color: '#2471a3',
       ink: '#154360',
       atk: 22,
@@ -109,12 +109,12 @@
       aoe: 0,
       isRanged: false,
       stroke: 'pierce',
-      desc: '从字里刺出长矛，一下捅穿直线上最多4只怪'
+      desc: '刺出红缨长枪，一下捅穿直线上最多4只怪'
     },
     bow: {
       id: 'bow',
       char: '弦',
-      name: '弓手',
+      name: '弓箭',
       role: '远程快射',
       color: '#1e8449',
       ink: '#145a32',
@@ -130,7 +130,7 @@
     stomp: {
       id: 'stomp',
       char: '兽',
-      name: '猛兽',
+      name: '兽爪',
       role: '扑击群伤',
       color: '#b9770e',
       ink: '#7e5109',
@@ -148,7 +148,7 @@
     farm: {
       id: 'farm',
       char: '耕',
-      name: '农夫',
+      name: '钱田',
       role: '种田产钱',
       color: '#2e8b57',
       ink: '#1b5e3a',
@@ -158,17 +158,17 @@
       yieldAmt: 1,
       isRanged: false,
       stroke: 'hoe',
-      desc: '不打怪，每隔4.5秒挥锄头产出 1 金币（升星产得更多）'
+      desc: '不打怪，每隔4.5秒自动产出 1 金币（升星产得更多）'
     },
     chisel: {
       id: 'chisel',
-      char: '凿',
-      name: '开地锤',
-      role: '砸开石头',
+      char: '铲',
+      name: '铲子',
+      role: '挖开岩石',
       color: '#7f8c8d',
       ink: '#2c3e50',
       isTool: true,
-      desc: '拖到灰色石头格上砸出新空位；石头全开后拖给单位可永久+15%攻速'
+      desc: '拖到深色岩石格上挖出可放兵的空地；全挖开后拖给单位永久+15%攻速'
     }
   };
 
@@ -410,7 +410,7 @@
     {
       id: 'kunlun_mirror',
       name: '冰封镜',
-      icon: '冰',
+      icon: '❄',
       cd: 22,
       target: 'enemy_unit',
       desc: '冻住对手1个单位3.5秒不让它攻击（可点选对手单位，或再点自动冻最强的）'
@@ -418,7 +418,7 @@
     {
       id: 'yaofan',
       name: '攻守号角',
-      icon: '号',
+      icon: '📯',
       cd: 25,
       target: 'dual_choice',
       desc: '自家终点放出守卫沿路清怪，同时往对手老家派一只厚血犀牛怪捣乱'
@@ -426,7 +426,7 @@
     {
       id: 'chongming_feather',
       name: '神羽加射程',
-      icon: '羽',
+      icon: '🏹',
       cd: 20,
       target: 'self_ranged',
       desc: '让我方1个远程单位8秒内射程翻倍、攻速大涨，并永久+20%射程'
@@ -434,15 +434,15 @@
     {
       id: 'shennong_cauldron',
       name: '天降金币',
-      icon: '钱',
+      icon: '💰',
       cd: 23,
       target: 'instant',
-      desc: '立刻获得 18 金币，如果抽卡区有空位再免费送你一个「凿」开格子'
+      desc: '立刻获得 12 金币，如果抽卡区有空位再免费送你一把「铲子」挖空地'
     },
     {
       id: 'nuwa_stone',
       name: '基地回血',
-      icon: '心',
+      icon: '❤',
       cd: 32,
       target: 'instant',
       desc: '给自家基地恢复 1 颗心（最高6颗），并把快进门的怪物往回震退'
@@ -450,7 +450,7 @@
     {
       id: 'fenghuo_mat',
       name: '全军加速',
-      icon: '速',
+      icon: '⚡',
       cd: 20,
       target: 'instant',
       desc: '我方场上所有单位在 6 秒内攻击速度暴涨 55%'
@@ -462,37 +462,37 @@
     {
       id: 'hetu_luoshu',
       name: '抽卡打折',
-      icon: '省',
-      desc: '每次抽满5张卡少花 2 金币（10→8），并且开局多送 6 金币'
+      icon: '🪙',
+      desc: '每次抽满5张卡少花 2 金币（10→8），并且开局多送 4 金币'
     },
     {
       id: 'shanhai_scroll',
       name: '神兽快升',
-      icon: '升',
+      icon: '🐉',
       desc: '所有神兽打怪升级速度加快 50%，每次升级加的攻击力更高'
     },
     {
       id: 'kaishan_axe',
       name: '免费开地',
-      icon: '锤',
-      desc: '开局自动帮你砸开 2 块石头格，之后每次用「凿」开格还返 3 金币'
+      icon: '⛏',
+      desc: '开局自动帮你挖开 2 块岩石，之后每次用「铲子」挖开岩石还返 3 金币'
     },
     {
       id: 'xingtian_drum',
       name: '小兵强化',
-      icon: '兵',
-      desc: '单字兵（刃/矛/弦/兽）伤害+30%，二合一升星后攻速狂暴 4 秒'
+      icon: '⚔',
+      desc: '基础图标兵（大刀/长枪/弓箭/兽爪）伤害+30%，二合一升星后攻速狂暴 4 秒'
     },
     {
       id: 'jubao_basin',
       name: '种田暴富',
-      icon: '田',
-      desc: '「耕」产金币速度加快 35%，每清完一波怪再奖 5 金币'
+      icon: '🌾',
+      desc: '「钱田」产金币速度加快 35%，每清完一波怪再奖 5 金币'
     },
     {
       id: 'bixie_wood',
       name: '双层护盾',
-      icon: '盾',
+      icon: '🛡',
       desc: '基地开局多 1 颗心（6颗），并且免伤震退护盾可以触发 2 次'
     }
   ];
@@ -527,7 +527,7 @@
       id: 'lingmai_fudi',
       name: '遍地金格',
       tag: '挖地惊喜',
-      desc: '开局送1块金色宝地，砸石头有45%概率出金格（站上面升级翻倍、攻速+25%）！'
+      desc: '开局送1块金色宝地，用铲子挖岩石有45%概率出金格（站上面升级翻倍、攻速+25%）！'
     },
     {
       id: 'fatian_xiangdi',
@@ -539,7 +539,7 @@
       id: 'lingshu_liuzhuan',
       name: '技能快转',
       tag: '高频技能',
-      desc: '双方主动技能冷却缩短 25%，并且开局每人多发 10 金币！'
+      desc: '双方主动技能冷却缩短 25%，并且开局每人多发 5 金币！'
     },
     {
       id: 'diandao_yinyang',

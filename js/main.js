@@ -566,21 +566,6 @@
       this._renderDraftModal();
       this._showOverlay('panelDraft');
       SHZ.sfx.summon();
-
-      this.draftRemaining = 15;
-      this._updateDraftTimerText();
-      this.draftInterval = setInterval(() => {
-        this.draftRemaining -= 1;
-        this._updateDraftTimerText();
-        if (this.draftRemaining <= 0) {
-          if (!this.myPick.locked) this._lockMyDraft();
-          // Grace period for PvP packet arrival
-          if (this.draftRemaining <= -2) {
-            this.peerPick.locked = true;
-            this._checkBothDraftsReady();
-          }
-        }
-      }, 1000);
     }
 
     _renderDraftModal() {
@@ -628,13 +613,8 @@
 
       const peerSt = document.getElementById('draftPeerStatus');
       peerSt.textContent = this.mode === 'ai'
-        ? ('🤖 对手：' + this.aiLabel + ' 已就绪（同牌库零作弊）')
-        : '⏳ 双方同池公平盲选，等待双方锁定…';
-    }
-
-    _updateDraftTimerText() {
-      const el = document.getElementById('draftCountdown');
-      if (el) el.textContent = Math.max(0, this.draftRemaining) + 's';
+        ? ('🤖 对手：' + this.aiLabel + ' 已就绪 · 不限时慢慢挑选')
+        : '⏳ 不限时自由查看，双方都点下方按钮后开始对战';
     }
 
     _lockMyDraft() {
@@ -646,12 +626,18 @@
         lockBtn.textContent = '✅ 已锁定，等待对手…';
       }
       if (this.mode === 'pvp' && this.net) {
-        this.net.send({
-          type: 'draft_lock',
-          fromId: this.myId,
-          activeId: this.myPick.activeId,
-          passiveId: this.myPick.passiveId
-        }, true);
+        const sendLock = () => {
+          if (this.screen === 'draft' && this.net) {
+            this.net.send({
+              type: 'draft_lock',
+              fromId: this.myId,
+              activeId: this.myPick.activeId,
+              passiveId: this.myPick.passiveId
+            }, true);
+          }
+        };
+        sendLock();
+        this.draftInterval = setInterval(sendLock, 2500);
       }
       this._checkBothDraftsReady();
     }
@@ -700,7 +686,7 @@
           shields: this.peerPick.passiveId === 'bixie_wood' ? 2 : 1,
           wave: 0,
           kills: 0,
-          spirit: 32,
+          spirit: 12,
           actId: this.peerPick.activeId,
           pasId: this.peerPick.passiveId,
           beasts: [],
@@ -1330,10 +1316,9 @@
 
       let html = '<div class="guide-sec">' +
         '<h4>🎯 玩法快速说明</h4>' +
-        '<p>1. <strong>打怪掉金币、抽卡上阵</strong>：每打死一只小怪掉 <strong>1~2 金币</strong>，花 10 金币可补满 5 张抽卡区字牌（2 金币/张）。前期小怪血薄移速慢，先多铺基础兵稳住防线。</p>' +
-        '<p>2. <strong>场地与抽卡区自由互换</strong>：已经放到场上的字牌或神兽，随时可以<strong>拖回下方抽卡区空槽</strong>，或者<strong>直接拖到抽卡区的某张牌上互换位置</strong>；抽卡区内部也能拖到一起升星。</p>' +
-        '<p>3. <strong>按从左到右顺序拼神兽</strong>：同一神兽的两个单字必须按<strong>左字在左、右字在右</strong>水平相邻摆放（例如左边放「烛」、右边放「龙」），立刻合体成 1×2 神兽；单独放在场上的神兽单字会<strong>打瞌睡冒 zZZ</strong> 暂不攻击。合体后再抽到同名散字拖到神兽身上可直接<strong>连升 2 级</strong>！</p>' +
-        '<p>4. <strong>凿石头开宝地</strong>：抽到<strong>「凿」</strong>拖到灰色石头格附近即可自动吸附砸开空位；砸出金色<strong>「宝」</strong>地能让上面的单位攻速+25%、神兽升级速度翻倍。</p>' +
+        '<p>1. <strong>开局12金币，打怪掉金币</strong>：开局给 12 金币够抽第一轮 5 张牌起步；每打死一只小怪掉 <strong>1~2 金币</strong>（补满 5 张卡花 10 金币）。图标牌（大刀、长枪、弓箭、兽爪、钱田）可直接放进绿色空位守家或产钱，相同同星图标二合一升星。</p>' +
+        '<p>2. <strong>汉字牌专用于拼神兽</strong>：只有神兽合成牌是汉字！必须按<strong>左字在左、右字在右</strong>水平相邻摆放（如左边放「烛」、右边放「龙」）才会合体成 1×2 神兽；单放的汉字会<strong>打瞌睡冒 zZZ</strong>。合体后再抽到同名散字拖到神兽身上可<strong>连升 2 级</strong>！</p>' +
+        '<p>3. <strong>铲子挖岩石、场地抽卡区互换</strong>：深色凸起巨石不可放兵，抽到<strong>「铲子」</strong>拖过去即可挖成绿色空地（概率挖出金色<strong>★宝地</strong>，攻速+25%、升级翻倍）。场上任何单位都能随时<strong>拖回下方抽卡区或与抽卡区卡牌互换</strong>。</p>' +
         '</div>';
 
       html += '<div class="guide-sec"><h4>🐉 十二山海神兽合成表' + (setup ? '（高亮为本局登场6只）' : '') + '</h4><div class="beast-grid">';
@@ -1348,7 +1333,7 @@
       html += '</div></div>';
 
       html += '<div class="guide-sec"><h4>⚖ 无广告纯公平承诺</h4>' +
-        '<p>全程零广告，双方共享完全一致的抽牌序列（锤子数量、神兽成对字牌、基础兵完全相同）、同一张地图、同池选技能与免费开局免伤护盾。</p></div>';
+        '<p>全程零广告，双方共享完全一致的抽牌序列（铲子数量、神兽成对字牌、基础图标兵完全相同）、同一张地图、不限时同池选技能与免费基地免伤护盾。</p></div>';
 
       box.innerHTML = html;
     }
