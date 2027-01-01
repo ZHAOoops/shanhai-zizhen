@@ -1167,10 +1167,10 @@
 
     // 与 10~100 普通武器、50~200 神兽伤害精确匹配的怪物血量曲线（前期小怪能走出门，后期Boss不虚胖）
     _waveBaseHp(w) {
-      const curve = [0, 115, 172, 232, 295, 362, 435, 512, 595, 685, 780, 885, 995, 1115, 1245, 1385, 1535];
+      const curve = [0, 115, 142, 172, 205, 240, 278, 320, 365, 415, 468, 525, 588, 655, 728, 805, 890];
       if (w <= 0) return 115;
       if (w < curve.length) return curve[w];
-      return Math.round(1535 * Math.pow(1.13, w - 16));
+      return Math.round(890 * Math.pow(1.09, w - 16));
     }
 
     _startNextWave() {
