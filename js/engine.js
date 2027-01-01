@@ -1184,13 +1184,13 @@
         const ch = mobChars[(w + i) % mobChars.length];
         const isFast = ch === '虾' || ch === '魅' || ch === '鬼';
         const isTank = ch === '蟹' || ch === '魉' || ch === '卒';
-        // 前期小怪移速稳健（0.72格/秒，能顺利走出大门进入中段防线），后期逐步加快到 1.26 格/秒
-        const baseSpd = Math.min(1.26, 0.72 + (w - 1) * 0.036);
+        // 前期小怪慢步推进（0.48格/秒起步，给足摆阵反应时间），后期温和加快到 0.96 格/秒
+        const baseSpd = Math.min(0.96, 0.48 + (w - 1) * 0.032);
         this.spawnQueue.push({
           char: ch,
           isBoss: false,
           hp: Math.round(baseHp * (isTank ? 1.30 : (isFast ? 0.90 : 1.0))),
-          speed: isFast ? baseSpd * 1.14 : (isTank ? baseSpd * 0.86 : baseSpd),
+          speed: isFast ? baseSpd * 1.12 : (isTank ? baseSpd * 0.86 : baseSpd),
           armor: (w >= 4 && isTank) ? 0.10 : 0,
           reward: 1,
           color: '#1b1f24'
@@ -1206,7 +1206,7 @@
           bossName: bossDef.name,
           isBoss: true,
           hp: bhp,
-          speed: Math.min(0.95, bossDef.speed * (0.85 + w * 0.015)),
+          speed: Math.min(0.76, bossDef.speed * (0.85 + w * 0.012)),
           armor: 0.06,
           reward: 8,
           color: bossDef.color,
@@ -1330,12 +1330,12 @@
           }
         }
 
-        if (e.stunTimer > 0 && e.progress >= 1.6) {
+        if (e.stunTimer > 0 && e.progress >= 1.0) {
           e.stunTimer = Math.max(0, e.stunTimer - dt);
         } else {
           if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
-          const gateBoost = e.progress < 1.6 ? 1.45 : 1.0;
-          const spdMult = (e.slowTimer > 0 && e.progress >= 1.6) ? (1 - e.slowPct) : 1.0;
+          const gateBoost = e.progress < 1.0 ? 1.10 : 1.0;
+          const spdMult = (e.slowTimer > 0 && e.progress >= 1.0) ? (1 - e.slowPct) : 1.0;
           e.progress += e.speed * gateBoost * spdMult * dt;
         }
 
