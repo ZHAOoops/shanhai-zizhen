@@ -31,6 +31,7 @@
       this.hp = 5;
       this.shields = 1;
       this.spirit = 12; // 开局 12 金币（够抽第一轮5张牌+补1张起步，后续靠打小怪掉金币滚雪球）
+      this.cardsBought = 0; // 累计已买卡张数（买得越多，后续抽卡价格递增）
       this.kills = 0;
       this.wave = 0;
       this.elapsed = 0;
@@ -149,9 +150,21 @@
     }
 
     getSummonCost() {
-      let cost = SHZ.SUMMON_COST;
-      if (this.passiveTalisman && this.passiveTalisman.id === 'hetu_luoshu') cost -= 2;
+      const batchNum = Math.floor((this.cardsBought || 0) / 5);
+      // 随累计买卡次数明显递增：10 -> 13 -> 16 -> 20 -> 24 -> 29 -> 34 -> 39...（封顶60金币/5张）
+      const steps = [10, 13, 16, 20, 24, 29];
+      let cost = batchNum < steps.length ? steps[batchNum] : Math.min(60, 29 + (batchNum - 5) * 5);
+      if (this.passiveTalisman && this.passiveTalisman.id === 'hetu_luoshu') {
+        cost = Math.max(6, Math.round(cost * 0.8));
+      }
       return cost;
+    }
+
+    getActualSummonCost(emptyCount) {
+      const cnt = typeof emptyCount === 'number' ? emptyCount : this.bench.filter((x) => !x).length;
+      const fullCost = this.getSummonCost();
+      if (cnt <= 0) return fullCost;
+      return Math.max(2, Math.ceil((fullCost * cnt) / 5));
     }
 
     countBeastsOnBoard() {
@@ -185,12 +198,12 @@
       if (emptyIndices.length === 0) {
         return { ok: false, reason: '抽卡区满了，先把字牌拖上场或卖掉吧' };
       }
-      const fullCost = this.getSummonCost();
-      const actualCost = Math.max(2, Math.ceil((fullCost * emptyIndices.length) / 5));
+      const actualCost = this.getActualSummonCost(emptyIndices.length);
       if (this.spirit < actualCost) {
         return { ok: false, reason: '金币不够（还差 ' + (actualCost - Math.floor(this.spirit)) + ' 金币）' };
       }
       this.spirit -= actualCost;
+      this.cardsBought = (this.cardsBought || 0) + emptyIndices.length;
 
       const chaohuang = this.modifier.id === 'baishou_chaohuang' && this.countBeastsOnBoard() >= 3;
       for (const slotIdx of emptyIndices) {
@@ -363,7 +376,13 @@
       if (cA.kind === 'beast_part' && cB.kind === 'beast_whole') {
         const def = SHZ.BEAST_MAP[cB.beastId];
         if (def && def.chars.includes(cA.char)) {
-          cB.level = (cB.level || 1) + 2;
+          const maxLv = SHZ.MAX_BEAST_LEVEL || 10;
+          if ((cB.level || 1) >= maxLv) {
+            cB.polishBonus = Math.min(0.60, (cB.polishBonus || 0) + 0.12);
+          } else {
+            cB.level = Math.min(maxLv, (cB.level || 1) + 2);
+            if (cB.level >= maxLv) cB.xp = cB.xpNeed || 100;
+          }
           this.bench[fromIdx] = null;
           if (!this.isAI) SHZ.sfx.merge();
           return { ok: true, action: 'bench_infuse' };
@@ -588,9 +607,18 @@
         const bDef = SHZ.BEAST_MAP[existing.beastId];
         if (bDef && bDef.chars.includes(card.char)) {
           this.bench[benchIdx] = null;
-          existing.level += 2;
+          const maxLv = SHZ.MAX_BEAST_LEVEL || 10;
+          let tip = '';
+          if (existing.level >= maxLv) {
+            existing.polishBonus = Math.min(0.60, (existing.polishBonus || 0) + 0.12);
+            tip = '满级精炼！攻速+12%';
+          } else {
+            existing.level = Math.min(maxLv, existing.level + 2);
+            if (existing.level >= maxLv) existing.xp = existing.xpNeed;
+            tip = existing.level >= maxLv ? '吞字满级 Lv.10！' : ('吞字升至 Lv.' + existing.level + '！');
+          }
           existing.atkCount = Math.max(0, bDef.skillEvery - 1);
-          this._pushFx({ kind: 'text', col: existing.col + 0.5, row: existing.row, text: '吞字升2级！Lv.' + existing.level, color: '#f1c40f', ttl: 1.1 });
+          this._pushFx({ kind: 'text', col: existing.col + 0.5, row: existing.row, text: tip, color: '#f1c40f', ttl: 1.1 });
           this._pushFx({ kind: 'ring', col: existing.col + 0.5, row: existing.row, color: bDef.accent, radius: 1.3, ttl: 0.45 });
           if (!this.isAI) SHZ.sfx.merge();
           return { ok: true, action: 'infuse' };
@@ -700,9 +728,18 @@
         const bDef = SHZ.BEAST_MAP[dstMaster.beastId];
         if (bDef && bDef.chars.includes(srcMaster.char)) {
           srcCell.unit = null;
-          dstMaster.level += 2;
+          const maxLv = SHZ.MAX_BEAST_LEVEL || 10;
+          let tip = '';
+          if (dstMaster.level >= maxLv) {
+            dstMaster.polishBonus = Math.min(0.60, (dstMaster.polishBonus || 0) + 0.12);
+            tip = '满级精炼！攻速+12%';
+          } else {
+            dstMaster.level = Math.min(maxLv, dstMaster.level + 2);
+            if (dstMaster.level >= maxLv) dstMaster.xp = dstMaster.xpNeed;
+            tip = dstMaster.level >= maxLv ? '吞字满级 Lv.10！' : ('吞字升至 Lv.' + dstMaster.level + '！');
+          }
           dstMaster.atkCount = Math.max(0, bDef.skillEvery - 1);
-          this._pushFx({ kind: 'text', col: dstMaster.col + 0.5, row: dstMaster.row, text: '吞字升2级！Lv.' + dstMaster.level, color: '#f1c40f', ttl: 1.1 });
+          this._pushFx({ kind: 'text', col: dstMaster.col + 0.5, row: dstMaster.row, text: tip, color: '#f1c40f', ttl: 1.1 });
           if (!this.isAI) SHZ.sfx.merge();
           return { ok: true, action: 'infuse' };
         }
@@ -867,7 +904,7 @@
         beastId: beastDef.id,
         level: 1,
         xp: 0,
-        xpNeed: 40,
+        xpNeed: 36,
         atkCount: 0,
         cd: 0.18,
         animTimer: 0.32,
@@ -935,7 +972,7 @@
           char: '卫',
           pathProgress: this.map.path.length - 1,
           speed: 3.5,
-          dmg: 110 + this.wave * 32
+          dmg: 70 + this.wave * 28
         });
         this._pushFx({
           kind: 'text',
@@ -980,12 +1017,12 @@
 
       if (tal.id === 'shennong_cauldron') {
         this.talismanCd = this.talismanMaxCd;
-        this.spirit += 12;
+        this.spirit += 15;
         const emptyIdx = this.bench.findIndex((x) => x === null);
         if (emptyIdx >= 0) {
           this.bench[emptyIdx] = { uid: NEXT_UID++, kind: 'tool', unitId: 'chisel', char: '铲' };
         }
-        this._pushFx({ kind: 'text', col: 3.5, row: 2.5, text: '+12金币！', color: '#82e0aa', ttl: 1.2 });
+        this._pushFx({ kind: 'text', col: 3.5, row: 2.5, text: '+15金币！', color: '#82e0aa', ttl: 1.2 });
         if (!this.isAI) SHZ.sfx.talisman();
         return { ok: true };
       }
@@ -1044,7 +1081,7 @@
         }
       } else if (ev.kind === 'yaofan_rhino') {
         const w = ev.wave || Math.max(1, this.wave);
-        const baseHp = this._waveBaseHp(w) * 3.6;
+        const baseHp = Math.round(this._waveBaseHp(w) * 2.4);
         this.enemies.push({
           uid: NEXT_UID++,
           char: '犀',
@@ -1120,12 +1157,12 @@
       return best;
     }
 
-    // 前期温和爽快、中后期循序渐进的怪物血量曲线
+    // 与 10~100 普通武器、50~200 神兽伤害精确匹配的怪物血量曲线（前期小怪能走出门，后期Boss不虚胖）
     _waveBaseHp(w) {
-      if (w <= 1) return 26;
-      if (w === 2) return 40;
-      if (w === 3) return 58;
-      return Math.round(58 * Math.pow(1.24, w - 3) + (w - 3) * 16);
+      const curve = [0, 100, 180, 280, 390, 510, 640, 780, 940, 1110, 1290, 1480, 1680, 1890, 2110, 2340, 2580];
+      if (w <= 0) return 100;
+      if (w < curve.length) return curve[w];
+      return Math.round(2580 * Math.pow(1.13, w - 16));
     }
 
     _startNextWave() {
@@ -1139,8 +1176,8 @@
         const ch = mobChars[(w + i) % mobChars.length];
         const isFast = ch === '虾' || ch === '魅' || ch === '鬼';
         const isTank = ch === '蟹' || ch === '魉' || ch === '卒';
-        // 前期移速很慢（0.56格/秒），随波次一步步加快到后期 1.25+ 格/秒
-        const baseSpd = Math.min(1.22, 0.54 + (w - 1) * 0.045);
+        // 前期小怪移速稳健（0.72格/秒，能顺利走出大门进入中段防线），后期逐步加快到 1.26 格/秒
+        const baseSpd = Math.min(1.26, 0.72 + (w - 1) * 0.036);
         this.spawnQueue.push({
           char: ch,
           isBoss: false,
@@ -1211,7 +1248,7 @@
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
           const spec = this.spawnQueue.shift();
-          this.spawnTimer = spec.isBoss ? 1.2 : Math.max(0.40, 0.85 - this.wave * 0.018);
+          this.spawnTimer = spec.isBoss ? 0.95 : Math.max(0.32, 0.56 - this.wave * 0.015);
           this.enemies.push({
             uid: NEXT_UID++,
             char: spec.char,
@@ -1276,7 +1313,7 @@
 
         if (e.isBoss) {
           if (e.bossId === 'hundun') {
-            e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.008 * dt);
+            e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.003 * dt);
           }
           e.skillCd -= dt;
           if (e.skillCd <= 0) {
@@ -1285,11 +1322,13 @@
           }
         }
 
-        if (e.stunTimer > 0) {
+        if (e.stunTimer > 0 && e.progress >= 1.6) {
           e.stunTimer = Math.max(0, e.stunTimer - dt);
         } else {
-          const spdMult = e.slowTimer > 0 ? (1 - e.slowPct) : 1.0;
-          e.progress += e.speed * spdMult * dt;
+          if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
+          const gateBoost = e.progress < 1.6 ? 1.45 : 1.0;
+          const spdMult = (e.slowTimer > 0 && e.progress >= 1.6) ? (1 - e.slowPct) : 1.0;
+          e.progress += e.speed * gateBoost * spdMult * dt;
         }
 
         if (e.progress >= maxPathIdx) {
@@ -1470,7 +1509,7 @@
         let interval = def.interval;
         if (this.passiveTalisman && this.passiveTalisman.id === 'jubao_basin') interval /= 1.35;
         u.cd = interval;
-        const gain = Math.round(def.yieldAmt * starMult);
+        const gain = SHZ.getFarmYield ? SHZ.getFarmYield(u.star) : Math.max(1, Math.round(def.yieldAmt * starMult));
         this.spirit += gain;
         u.animTimer = 0.36;
         this._pushStrike({ kind: 'hoe_dig', ox: u.col, oy: u.row, dur: 0.42 });
@@ -1578,7 +1617,8 @@
       const tPos = this.getEnemyPos(target);
       u.aimAngle = Math.atan2(tPos.y - cy, tPos.x - cx);
 
-      const lvScale = 1 + (u.level - 1) * (this.passiveTalisman && this.passiveTalisman.id === 'shanhai_scroll' ? 0.22 : 0.18);
+      const perLv = (this.passiveTalisman && this.passiveTalisman.id === 'shanhai_scroll') ? 0.33 : 0.28;
+      const lvScale = 1 + (u.level - 1) * perLv;
       let dmg = def.atk * lvScale * (1 + dmgAura + (u.taotieBonus || 0));
       if (u.divineWeapon) dmg *= 1.35;
 
@@ -1667,7 +1707,7 @@
             const ep = this.getEnemyPos(e);
             if (dist(tPos.x, tPos.y, ep.x, ep.y) <= 1.65) {
               this._damageEnemy(e, dmg * 1.5, u, true, isFudi);
-              e.progress = Math.max(0, e.progress - (e.isBoss ? 0.55 : 1.5));
+              if (e.progress > 2.2) e.progress = Math.max(2.0, e.progress - (e.isBoss ? 0.45 : 0.95));
             }
           }
         }
@@ -1732,7 +1772,7 @@
         this._pushStrike({ kind: 'dragon_breath', ox: cx, oy: cy, angle: ang, reach, color: '#5dade2', ult: isUltimate, dur: 0.28 });
         if (isUltimate) {
           for (const h of hits) {
-            h.progress = Math.max(0, h.progress - (h.isBoss ? 0.25 : 0.70));
+            if (h.progress > 2.2) h.progress = Math.max(2.0, h.progress - (h.isBoss ? 0.22 : 0.50));
             h.slowTimer = Math.max(h.slowTimer, 2.2);
             h.slowPct = Math.max(h.slowPct, 0.35);
           }
@@ -1858,16 +1898,25 @@
     }
 
     _grantBeastXp(beast, amount) {
+      const maxLv = SHZ.MAX_BEAST_LEVEL || 10;
+      if (beast.level >= maxLv) {
+        beast.level = maxLv;
+        beast.xp = beast.xpNeed;
+        return;
+      }
       beast.xp += amount;
-      while (beast.xp >= beast.xpNeed) {
+      while (beast.xp >= beast.xpNeed && beast.level < maxLv) {
         beast.xp -= beast.xpNeed;
         beast.level += 1;
-        beast.xpNeed = Math.round(beast.xpNeed * 1.30 + 14);
+        beast.xpNeed = Math.round(beast.xpNeed * 1.25 + 12);
+        if (beast.level >= maxLv) {
+          beast.xp = beast.xpNeed;
+        }
         this._pushFx({
           kind: 'text',
           col: beast.col + 0.5,
           row: beast.row - 0.2,
-          text: '升级 Lv.' + beast.level,
+          text: beast.level >= maxLv ? '满级 Lv.10！' : ('升级 Lv.' + beast.level),
           color: '#ffd700',
           ttl: 0.9
         });
@@ -1969,7 +2018,7 @@
       this.thinkTimer = this.interval;
 
       const emptyCount = this.sim.bench.filter((x) => !x).length;
-      if (emptyCount >= 4 && this.sim.spirit >= this.sim.getSummonCost()) {
+      if (emptyCount >= 4 && this.sim.spirit >= this.sim.getActualSummonCost(emptyCount)) {
         this.sim.summonBatch();
         return;
       }
@@ -2035,8 +2084,8 @@
 
       if (freeCells.length <= 1) {
         if (this._mergeAnyBoardPair()) return;
-        const orphanBench = this.sim.bench.findIndex((c) => c !== null);
-        if (orphanBench >= 0 && this.sim.spirit < this.sim.getSummonCost()) {
+        const orphanBench = this.sim.bench.findIndex((c) => c !== null && c.kind === 'base');
+        if (freeCells.length === 0 && emptyCount === 0 && orphanBench >= 0) {
           this.sim.recycleFromBench(orphanBench);
           return;
         }

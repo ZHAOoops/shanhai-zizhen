@@ -366,6 +366,409 @@
       return { kind: 'self_cell', col: exactCol, row: exactRow };
     }
 
+    // 生成任意位置（鼠标悬停 / 手机长按 / 点击地形）的通俗属性说明卡数据
+    buildInspectData(px, py, state) {
+      if (!this.layout || !state || !state.selfSim) return null;
+      const sim = state.selfSim;
+      const setup = state.setup;
+      const g = this.layout.selfGrid;
+      const og = this.layout.oppGrid;
+
+      // 辅助：格式化某单字在本局对应的神兽拼法
+      const describeBeastChar = (ch) => {
+        const inRoster = (setup.roster || []).filter((b) => b.chars.includes(ch));
+        const list = inRoster.length ? inRoster : (SHZ.CHAR_TO_BEASTS[ch] || []);
+        const recipes = list.map((b) => '左「' + b.chars[0] + '」+ 右「' + b.chars[1] + '」= ' + b.name);
+        return {
+          title: '神兽合成字「' + ch + '」',
+          badge: inRoster.length > 1 ? '可拼多只神兽' : '未合体单字',
+          badgeColor: '#bb8fce',
+          stats: recipes.length ? ('拼法：' + recipes.join('  /  ')) : '左右相邻拼成神兽',
+          lines: [
+            '干嘛用的：专门用来合成两字神兽！单独放场上会打瞌睡（冒zZZ）不会打怪。',
+            '怎么用：严格按「左字在左、右字在右」紧挨着横放两格，立刻变身占两格的强力神兽；若场上已有这只神兽，把此字拖给它吃可直接连升 2 级！'
+          ]
+        };
+      };
+
+      // 辅助：格式化基础图标武器/钱田的实时属性与白话用途
+      const describeBaseUnit = (unitId, star, onFudi, polishBonus, buffRangePerm) => {
+        const def = SHZ.BASE_UNITS[unitId];
+        if (!def) return null;
+        const st = star || 1;
+        const starMult = Math.pow(SHZ.MERGE_MULT, st - 1);
+        if (unitId === 'farm') {
+          const gain = SHZ.getFarmYield ? SHZ.getFarmYield(st) : Math.max(1, Math.round(def.yieldAmt * starMult));
+          let interval = def.interval;
+          if (sim.passiveTalisman && sim.passiveTalisman.id === 'jubao_basin') interval /= 1.35;
+          return {
+            title: def.name + '（' + st + '星 · 产钱建筑）',
+            badge: st >= SHZ.MAX_STAR ? '已满6星' : '同星二合一升星',
+            badgeColor: '#2ecc71',
+            stats: '产出：每次 +' + gain + ' 金币  |  速度：每 ' + interval.toFixed(1) + ' 秒产1次',
+            lines: [
+              '干嘛用的：不打怪，专门自动给你产金币（后期抽卡变贵时特别关键）。',
+              '怎么变强：两个同星级「钱田」拖到一起合并升星（1~6星每次产 1/2/3/5/8/12 金币）。'
+            ]
+          };
+        }
+        let atk = def.atk * starMult;
+        if (sim.passiveTalisman && sim.passiveTalisman.id === 'xingtian_drum') atk *= 1.30;
+        const spdMult = 1 + (polishBonus || 0) + (onFudi ? 0.25 : 0);
+        const aps = spdMult / def.interval;
+        const rng = def.range * (1 + (buffRangePerm || 0));
+        const usageMap = {
+          blade: '干嘛用的：挥大刀近距离劈怪，基础武器里单下伤害最高，最适合摆在道路拐弯处。',
+          spear: '干嘛用的：刺出长枪一下捅穿直线上最多 4 只怪，顺着直路摆一枪能串一排怪。',
+          bow: '干嘛用的：射程最远、射速最快的远程弓箭，放在后排空位也能跨格射怪。',
+          stomp: '干嘛用的：飞扑重爪砸地，同时震伤周围一圈（1.25格）怪物，并让怪减速 25% 走慢点。'
+        };
+        const lines = [
+          usageMap[unitId] || ('干嘛用的：' + def.desc),
+          '怎么变强：两个相同且同星级的武器拖到一起升 1 星（1星约10攻 → 6星满级约100攻）。'
+        ];
+        if (onFudi) lines.push('★ 当前正踩在金色宝地上：攻击速度额外 +25%！');
+        return {
+          title: def.name + '（' + st + '星 · ' + (def.isRanged ? '远程武器' : '近中程武器') + '）',
+          badge: st >= SHZ.MAX_STAR ? '已满6星' : '最高6星',
+          badgeColor: '#f39c12',
+          stats: '攻击：' + Math.round(atk) + '  |  攻速：' + aps.toFixed(2) + '次/秒  |  射程：' + rng.toFixed(1) + '格',
+          lines
+        };
+      };
+
+      // 辅助：格式化已合体神兽的实时属性与白话用途
+      const describeBeast = (beastId, level, xp, xpNeed, onFudi, divineWeapon, taotieBonus, polishBonus, buffRangePerm) => {
+        const def = SHZ.BEAST_MAP[beastId];
+        if (!def) return null;
+        const lv = level || 1;
+        const maxLv = SHZ.MAX_BEAST_LEVEL || 10;
+        const isMax = lv >= maxLv;
+        const perLv = (sim.passiveTalisman && sim.passiveTalisman.id === 'shanhai_scroll') ? 0.33 : 0.28;
+        let atk = def.atk * (1 + (lv - 1) * perLv) * (1 + (taotieBonus || 0));
+        if (divineWeapon) atk *= 1.35;
+        if (sim.modifier.id === 'longmai_tongyuan' && (def.family === 'dragon' || def.family === 'fiend')) atk *= 2.0;
+        if (sim.modifier.id === 'shuangshou_zhengfeng' && sim.opponentBeastIds.has(beastId)) atk *= 1.65;
+        const spdMult = 1 + (polishBonus || 0) + (onFudi ? 0.25 : 0);
+        const aps = spdMult / def.interval;
+        const rng = def.range * (1 + (buffRangePerm || 0));
+        const lines = [
+          '干嘛用的：' + def.skillDesc + '。',
+          '怎么升级：打怪涨经验（1级约50攻 → 10级满级约200攻）；再抽到「' + def.chars[0] + '」或「' + def.chars[1] + '」拖给它吃直接升2级（满级后喂字永久+12%攻速）！'
+        ];
+        if (onFudi) lines.push('★ 当前踩中金色宝地：攻速 +25%，且打怪升级经验翻 2 倍！');
+        const xpPart = typeof xp === 'number'
+          ? (isMax ? '  |  经验：已满10级' : ('  |  经验：' + Math.floor(xp) + '/' + xpNeed))
+          : '';
+        return {
+          title: def.name + '（Lv.' + lv + '/' + maxLv + ' · 左「' + def.chars[0] + '」+右「' + def.chars[1] + '」）',
+          badge: isMax ? '已满10级' : (def.rarity === 'gold' ? '金色神兽' : '紫色神兽'),
+          badgeColor: def.rarity === 'gold' ? '#ffd700' : '#d2b4de',
+          stats: '攻击：' + Math.round(atk) + '  |  攻速：' + aps.toFixed(2) + '次/秒  |  射程：' + rng.toFixed(1) + '格' + xpPart,
+          lines
+        };
+      };
+
+      // 1. 先检查我方棋盘上的移动怪物（方便悬停/长按查看怪物血量、移速与掉钱）
+      if (px >= g.x && px <= g.x + g.w && py >= g.y && py <= g.y + g.h) {
+        const cs = g.cell;
+        for (let i = sim.enemies.length - 1; i >= 0; i--) {
+          const e = sim.enemies[i];
+          const pos = sim.getEnemyPos(e);
+          const ex = g.x + (pos.x + 0.5) * cs;
+          const ey = g.y + (pos.y + 0.5) * cs;
+          if (Math.hypot(px - ex, py - ey) <= cs * 0.44) {
+            const bDef = e.isBoss ? SHZ.BOSSES.find((b) => b.id === e.bossId) : null;
+            return {
+              title: e.isBoss ? ('Boss · ' + e.bossName) : ('怪物「' + e.char + '」'),
+              badge: e.isBoss ? '漏掉扣2颗心' : '漏掉扣1颗心',
+              badgeColor: '#ff7675',
+              stats: '血量：' + Math.max(1, Math.ceil(e.hp)) + ' / ' + e.maxHp + '  |  移速：' + e.speed.toFixed(2) + '格/秒  |  打死掉：+' + (e.reward || 1) + '金币',
+              lines: [
+                e.isBoss && bDef
+                  ? ('Boss技能：' + bDef.skillDesc + '（打死给神兽加大量经验并掉 15 金币）。')
+                  : '干嘛用的：正顺着路往你的「基地」走，在进基地前打死它就能拿到金币！'
+              ],
+              anchorY: ey
+            };
+          }
+        }
+      }
+
+      const hit = this.hitTest(px, py);
+      if (!hit) return null;
+
+      // 2. 我方棋盘格子（包含单位、宝地、空地、岩石、出怪口、基地）
+      if (hit.kind === 'self_cell') {
+        const cell = sim.cells[hit.row] && sim.cells[hit.row][hit.col];
+        if (!cell) return null;
+        const cy = g.y + (hit.row + 0.5) * g.cell;
+
+        if (cell.isRoad) {
+          const path = setup.map.path;
+          const pStart = path[0];
+          const pEnd = path[path.length - 1];
+          if (hit.col === pEnd[0] && hit.row === pEnd[1]) {
+            return {
+              title: '我方基地（当前 ' + sim.hp + '/' + sim.maxHp + ' 颗心）',
+              badge: sim.shields > 0 ? ('免伤盾×' + sim.shields) : '护盾已用完',
+              badgeColor: '#2ecc71',
+              stats: '小怪进门 -1心  |  Boss进门 -2心  |  心扣光则本局落败',
+              lines: [
+                '干嘛用的：你要守护的终点老家！所有怪物都会沿着道路往这里走。',
+                sim.shields > 0
+                  ? '免伤盾保护中：下次有怪摸到基地时不会扣心，还会自动把快进门的怪震退并眩晕！'
+                  : '注意：免伤盾已经触发完了，千万别再漏怪进基地！'
+              ],
+              anchorY: cy
+            };
+          }
+          if (hit.col === pStart[0] && hit.row === pStart[1]) {
+            return {
+              title: '怪物出口（当前第 ' + Math.max(1, sim.wave) + ' 波）',
+              badge: '不能放兵',
+              badgeColor: '#e74c3c',
+              stats: '每波怪物从这里出发，沿着道路走向「基地」',
+              lines: ['干嘛用的：怪物的出生点。前期小怪血少走得慢，随波次增加会越来越肉、越走越快。'],
+              anchorY: cy
+            };
+          }
+          return {
+            title: '行军道路（不可放置）',
+            badge: '怪物通道',
+            badgeColor: '#5dade2',
+            stats: '路上不能放武器，请把武器放在路两旁的绿色格子里',
+            lines: ['小技巧：道路拐弯内侧的格子能覆盖多段路，最适合放主力神兽或大刀、兽爪；直路尽头适合放长枪串糖葫芦。'],
+            anchorY: cy
+          };
+        }
+
+        if (!cell.unlocked) {
+          return {
+            title: '未挖开的岩石（不可放兵）',
+            badge: '需用铲子挖开',
+            badgeColor: '#95afc0',
+            stats: '挖开后变成可放兵的绿色空地（有 20% 概率挖出金色★宝地！）',
+            lines: [
+              '干嘛用的：挡住格子的石头，现在不能往上面放兵。',
+              '怎么挖开：抽卡抽到「铲子」图标牌后，拖到这块岩石上就能立刻挖成绿色空地！'
+            ],
+            anchorY: cy
+          };
+        }
+
+        const master = sim._resolveMasterUnit(cell);
+        if (master) {
+          const onFudi = this.isMasterOnFudi(sim, master);
+          const range = sim.getUnitEffectiveRange(master);
+          const rCircle = range > 0 ? {
+            cx: g.x + (master.type === 'beast' ? master.col + 1.0 : master.col + 0.5) * g.cell,
+            cy: g.y + (master.row + 0.5) * g.cell,
+            r: range * g.cell
+          } : null;
+
+          if (master.type === 'beast') {
+            const info = describeBeast(master.beastId, master.level, master.xp, master.xpNeed, onFudi, master.divineWeapon, master.taotieBonus, master.polishBonus, master.buffRangePerm);
+            return Object.assign(info, { anchorY: cy, rangeCircle: rCircle });
+          }
+          if (master.type === 'base') {
+            const info = describeBaseUnit(master.unitId, master.star, onFudi, master.polishBonus, master.buffRangePerm);
+            return Object.assign(info, { anchorY: cy, rangeCircle: rCircle });
+          }
+          if (master.type === 'beast_part') {
+            const info = describeBeastChar(master.char);
+            return Object.assign(info, { anchorY: cy });
+          }
+          if (master.type === 'tool') {
+            return {
+              title: '铲子（开地工具）',
+              badge: '拖到岩石上用',
+              badgeColor: '#95afc0',
+              stats: '可挖开 1 块深色岩石  |  全挖完后喂给单位永久 +15% 攻速',
+              lines: ['干嘛用的：把它拖到深色凸起的岩石格上，就能挖出一格可放兵的空地（20%概率挖出金色★宝地）！'],
+              anchorY: cy
+            };
+          }
+        }
+
+        if (cell.fudi) {
+          return {
+            title: '★ 金色宝地（幸运增益格）',
+            badge: '强力风水格',
+            badgeColor: '#ffd700',
+            stats: '站上面的单位：攻击速度 +25%  |  神兽打怪升级经验 ×2倍',
+            lines: [
+              '宝地什么意思：用铲子挖岩石时运气好（20%概率）挖出来的黄金加成格！',
+              '怎么用最划算：把你的主力神兽或高星武器拖到这格上面，攻速直接快四分之一，神兽升级速度直接翻倍（神兽占两格时只要左格或右格踩中宝地就生效）！'
+            ],
+            anchorY: cy
+          };
+        }
+
+        return {
+          title: '绿色空地（可放置格）',
+          badge: '随时放兵',
+          badgeColor: '#2ecc71',
+          stats: '可放任意图标武器、钱田或神兽汉字牌',
+          lines: ['干嘛用的：已经解锁的空位。把下方抽卡区的牌拖上来就能参战；想合体两字神兽需要左右相邻的两个空位。'],
+          anchorY: cy
+        };
+      }
+
+      // 3. 抽卡区 5 个卡槽
+      if (hit.kind === 'bench') {
+        const card = sim.bench[hit.index];
+        const br = this.hitZones.bench[hit.index];
+        const ay = br ? br.y : this.layout.benchBar.y;
+        if (!card) {
+          return {
+            title: '抽卡区空槽',
+            badge: '可暂存单位',
+            badgeColor: '#81ecec',
+            stats: '点「🎲抽卡」会补新牌；也可把场上单位拖回来暂存',
+            lines: ['干嘛用的：放待上阵卡牌的地方。场上暂时用不到的汉字牌、武器甚至整只神兽，都可以随时拖回这里腾出场地！'],
+            anchorY: ay
+          };
+        }
+        if (card.kind === 'tool') {
+          return {
+            title: '铲子（开地工具）',
+            badge: '挖岩石专用',
+            badgeColor: '#95afc0',
+            stats: '挖开 1 块深色岩石 → 变绿色空地（20%概率出金色★宝地）',
+            lines: [
+              '干嘛用的：把场上深色凸起的岩石挖成可以放兵的空地。',
+              '后期用法：等场上岩石全部挖光后，把铲子拖给任意武器或神兽可让它永久 +15% 攻速！'
+            ],
+            anchorY: ay
+          };
+        }
+        if (card.kind === 'base') {
+          const info = describeBaseUnit(card.unitId, card.star || 1, false, card.polishBonus, card.buffRangePerm);
+          return info ? Object.assign(info, { anchorY: ay }) : null;
+        }
+        if (card.kind === 'beast_part') {
+          return Object.assign(describeBeastChar(card.char), { anchorY: ay });
+        }
+        if (card.kind === 'beast_whole') {
+          const info = describeBeast(card.beastId, card.level, card.xp, card.xpNeed, false, card.divineWeapon, card.taotieBonus, card.polishBonus, card.buffRangePerm);
+          return info ? Object.assign(info, { anchorY: ay }) : null;
+        }
+      }
+
+      // 4. 底部按钮与中部效果栏
+      if (hit.kind === 'active_talisman' && sim.activeTalisman) {
+        const t = sim.activeTalisman;
+        return {
+          title: '主动技能 · ' + t.name,
+          badge: sim.talismanCd <= 0 ? '已就绪可释放' : ('冷却剩 ' + sim.talismanCd.toFixed(1) + '秒'),
+          badgeColor: '#d2b4de',
+          stats: '完整冷却时间：' + sim.talismanMaxCd + ' 秒（不耗金币，冷却好就能点）',
+          lines: ['干嘛用的：' + t.desc + '。'],
+          anchorY: this.layout.actionBar.y
+        };
+      }
+      if (hit.kind === 'passive_talisman' && sim.passiveTalisman) {
+        const p = sim.passiveTalisman;
+        return {
+          title: '被动加成 · ' + p.name,
+          badge: '整局自动生效',
+          badgeColor: '#82e0aa',
+          stats: '无需手动点击，整局自动提供增益',
+          lines: ['干嘛用的：' + p.desc + '。'],
+          anchorY: this.layout.actionBar.y
+        };
+      }
+      if (hit.kind === 'modifier_info' && setup && setup.modifier) {
+        const m = setup.modifier;
+        return {
+          title: '本局特殊效果 · ' + m.name,
+          badge: '双方完全相同',
+          badgeColor: '#ffeaa7',
+          stats: '对本局双方同时生效的全局规则',
+          lines: ['干嘛用的：' + m.desc],
+          anchorY: this.layout.centerBar.y
+        };
+      }
+      if (hit.kind === 'recycle') {
+        return {
+          title: '💰 卖掉换钱区',
+          badge: '回收换金币',
+          badgeColor: '#f39c12',
+          stats: '普通牌 +1金币  |  高星牌按星级返钱  |  合体神兽返 5+等级 金币',
+          lines: ['干嘛用的：卡手或者急缺 1~2 金币抽卡时，把抽卡区或场上的单位拖进来直接换成金币。'],
+          anchorY: this.layout.benchBar.y
+        };
+      }
+      if (hit.kind === 'summon') {
+        const emptySlots = sim.bench.filter((x) => !x).length;
+        const fullCost = sim.getSummonCost();
+        const actualCost = sim.getActualSummonCost ? sim.getActualSummonCost(emptySlots) : fullCost;
+        return {
+          title: '🎲 抽卡补牌',
+          badge: emptySlots > 0 ? ('花 ' + actualCost + ' 金币补 ' + emptySlots + ' 张') : '抽卡区已满',
+          badgeColor: '#f39c12',
+          stats: '当前5张价：' + fullCost + ' 金币（已买 ' + (sim.cardsBought || 0) + ' 张 · 越买越贵）',
+          lines: [
+            '干嘛用的：把抽卡区的空槽补满新牌（只空几格就按比例少花钱，双方牌库完全对称公平）。',
+            '涨价规则：每累计买满 5 张牌，抽卡价就会涨一档（10→13→16→20→24→29…），中后期记得摆「钱田」产金币！'
+          ],
+          anchorY: this.layout.actionBar.y
+        };
+      }
+
+      // 5. 对手小棋盘上的单位查看
+      if (hit.kind === 'opp_cell' && state.oppSnapshot && state.oppSnapshot.grid) {
+        const ay = og.y + (hit.row + 0.5) * og.cell;
+        for (const item of state.oppSnapshot.grid) {
+          if (!item.unit) continue;
+          const matchCell = (item.c === hit.col && item.r === hit.row) ||
+            (item.unit.t === 'B' && item.r === hit.row && item.c + 1 === hit.col);
+          if (matchCell) {
+            if (item.unit.t === 'B') {
+              const info = describeBeast(item.unit.id, item.unit.lv || 1, null, 0, item.f, false, 0, 0, 0);
+              if (info) {
+                info.badge = '对手神兽';
+                return Object.assign(info, { anchorY: ay });
+              }
+            } else if (item.unit.t === 'b') {
+              const info = describeBaseUnit(item.unit.id, item.unit.s || 1, item.f, 0, 0);
+              if (info) {
+                info.badge = '对手武器';
+                return Object.assign(info, { anchorY: ay });
+              }
+            } else if (item.unit.t === 'p') {
+              const info = describeBeastChar(item.unit.ch);
+              info.badge = '对手未合体字';
+              return Object.assign(info, { anchorY: ay });
+            }
+          }
+        }
+        const cellItem = state.oppSnapshot.grid.find((it) => it.c === hit.col && it.r === hit.row);
+        if (cellItem && cellItem.f) {
+          return {
+            title: '★ 对手的金色宝地',
+            badge: '幸运增益格',
+            badgeColor: '#ffd700',
+            stats: '站上面的单位：攻击速度 +25%  |  神兽升级经验 ×2倍',
+            lines: ['宝地什么意思：用铲子挖岩石时（20%概率）挖出来的黄金格，对手把主力摆在上面会变强！'],
+            anchorY: ay
+          };
+        }
+      }
+
+      return null;
+    }
+
+    isMasterOnFudi(sim, master) {
+      if (!master || !sim) return false;
+      const r = master.row;
+      const c = master.col;
+      if (sim.cells[r] && sim.cells[r][c] && sim.cells[r][c].fudi) return true;
+      if (master.type === 'beast' && sim.cells[r] && sim.cells[r][c + 1] && sim.cells[r][c + 1].fudi) return true;
+      return false;
+    }
+
     render(state) {
       if (!this.layout) this._computeLayout(0, 0);
       this.time = performance.now() * 0.001;
@@ -382,6 +785,7 @@
       this._drawBenchAndDock(ctx, state);
       this._drawSelectionAndDragOverlay(ctx, state);
       this._drawFloatingToastAndEmotes(ctx, state);
+      this._drawInspectTooltipCard(ctx, state);
 
       ctx.restore();
     }
@@ -1587,8 +1991,9 @@
       ctx.font = 'bold ' + Math.max(9, Math.floor(h * 0.22)) + 'px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
+      const isMaxLv = bUnit.level >= (SHZ.MAX_BEAST_LEVEL || 10);
       const weaponTag = bUnit.divineWeapon ? '·神铸' : '';
-      ctx.fillText('Lv.' + bUnit.level + weaponTag, x + 6, y + 4);
+      ctx.fillText((isMaxLv ? 'Lv.10满' : ('Lv.' + bUnit.level)) + weaponTag, x + 6, y + 4);
 
       const skillEvery = Math.max(2, def.skillEvery - (bUnit.divineWeapon ? 1 : 0));
       const pips = '●'.repeat(Math.min(skillEvery, bUnit.atkCount)) + '○'.repeat(Math.max(0, skillEvery - bUnit.atkCount));
@@ -1834,7 +2239,7 @@
       // 抽卡按钮
       const emptySlots = sim.bench.filter((x) => !x).length;
       const fullCost = sim.getSummonCost();
-      const actualCost = emptySlots > 0 ? Math.max(2, Math.ceil((fullCost * emptySlots) / 5)) : fullCost;
+      const actualCost = sim.getActualSummonCost ? sim.getActualSummonCost(emptySlots) : fullCost;
       const canSummon = emptySlots > 0 && sim.spirit >= actualCost;
 
       const sumGrad = ctx.createLinearGradient(sumRect.x, sumRect.y, sumRect.x, sumRect.y + sumRect.h);
@@ -1853,7 +2258,7 @@
       ctx.fillText('🎲 抽卡', sumRect.x + sumRect.w * 0.5, sumRect.y + sumRect.h * 0.37);
       ctx.fillStyle = canSummon ? '#fff6d6' : '#7f8c8d';
       ctx.font = '600 10.5px ' + FONT_UI;
-      const subText = emptySlots === 0 ? '抽卡区已满' : ('花 ' + actualCost + ' 金币 · 补 ' + emptySlots + ' 张');
+      const subText = emptySlots === 0 ? ('已满 · 下轮' + fullCost + '金币') : ('花 ' + actualCost + ' 金币 · 补 ' + emptySlots + ' 张');
       ctx.fillText(subText, sumRect.x + sumRect.w * 0.5, sumRect.y + sumRect.h * 0.73, sumRect.w - 8);
     }
 
@@ -2136,6 +2541,137 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(state.toast.text, W * 0.5, ty + 14, tw - 16);
       }
+    }
+
+    _wrapText(ctx, text, maxW) {
+      if (!text) return [];
+      const out = [];
+      let cur = '';
+      for (const ch of String(text)) {
+        const next = cur + ch;
+        if (cur && ctx.measureText(next).width > maxW) {
+          out.push(cur);
+          cur = ch;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) out.push(cur);
+      return out;
+    }
+
+    // 鼠标悬停 / 手机长按 / 点击地形弹出的清晰白话属性说明卡片
+    _drawInspectTooltipCard(ctx, state) {
+      const info = state && state.inspect;
+      if (!info || (state.drag && state.drag.moved)) return;
+      const { W, H } = this.layout;
+
+      // 悬停或长按有射程的武器/神兽时，同步在棋盘上画出攻击范围虚线圆
+      if (info.rangeCircle && !(state.selected && state.selected.source === 'board')) {
+        const rc = info.rangeCircle;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(rc.cx, rc.cy, rc.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 234, 167, 0.08)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 234, 167, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const cardW = Math.min(W - 20, 356);
+      const padX = 12;
+      const innerW = cardW - padX * 2;
+
+      ctx.save();
+      ctx.font = 'bold 11.5px ' + FONT_UI;
+      const statLines = this._wrapText(ctx, info.stats || '', innerW - 14);
+
+      ctx.font = '11.5px ' + FONT_UI;
+      const bodyLines = [];
+      for (const raw of (info.lines || [])) {
+        const wrapped = this._wrapText(ctx, raw, innerW);
+        for (const wl of wrapped) bodyLines.push(wl);
+      }
+
+      const headerH = 24;
+      const statsH = statLines.length > 0 ? (statLines.length * 16 + 10) : 0;
+      const bodyH = bodyLines.length * 16.5;
+      const footerH = info.pinned ? 14 : 0;
+      const cardH = 10 + headerH + (statsH ? statsH + 7 : 0) + bodyH + footerH + 10;
+
+      const cardX = Math.round((W - cardW) * 0.5);
+      const ay = typeof info.anchorY === 'number' ? info.anchorY : H * 0.5;
+      const selfTop = this.layout.selfGrid ? this.layout.selfGrid.y : H * 0.45;
+      let cardY = ay >= selfTop - 8
+        ? Math.max(34, Math.min(ay - cardH - 22, selfTop - cardH - 6))
+        : Math.min(H - cardH - 10, ay + 24);
+      cardY = Math.round(cardY);
+
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 4;
+      fillRoundRect(ctx, cardX, cardY, cardW, cardH, 10, 'rgba(13, 18, 27, 0.96)');
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 10, info.badgeColor || '#f1c40f', 1.6);
+
+      // 标题 + 右上角定位标签
+      let curY = cardY + 10;
+      let badgeW = 0;
+      if (info.badge) {
+        ctx.font = 'bold 10px ' + FONT_UI;
+        badgeW = Math.ceil(ctx.measureText(info.badge).width) + 14;
+        const bx = cardX + cardW - padX - badgeW;
+        fillRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, 'rgba(255, 255, 255, 0.10)');
+        strokeRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, info.badgeColor || '#ffeaa7', 1);
+        ctx.fillStyle = info.badgeColor || '#ffeaa7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(info.badge, bx + badgeW * 0.5, curY + 10);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px ' + FONT_UI;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(info.title || '', cardX + padX, curY + 10, innerW - badgeW - 6);
+      curY += headerH;
+
+      // 核心数值高亮条
+      if (statLines.length > 0) {
+        fillRoundRect(ctx, cardX + padX, curY, innerW, statsH, 6, 'rgba(255, 234, 167, 0.09)');
+        strokeRoundRect(ctx, cardX + padX, curY, innerW, statsH, 6, 'rgba(255, 234, 167, 0.24)', 1);
+        ctx.fillStyle = '#ffeaa7';
+        ctx.font = 'bold 11.5px ' + FONT_UI;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i < statLines.length; i++) {
+          ctx.fillText(statLines[i], cardX + padX + 7, curY + 5 + i * 16);
+        }
+        curY += statsH + 7;
+      }
+
+      // 通俗说明正文
+      ctx.fillStyle = '#e8f4f8';
+      ctx.font = '11.5px ' + FONT_UI;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      for (let i = 0; i < bodyLines.length; i++) {
+        ctx.fillText(bodyLines[i], cardX + padX, curY + i * 16.5);
+      }
+      curY += bodyH;
+
+      if (info.pinned) {
+        ctx.fillStyle = '#95a5a6';
+        ctx.font = '10px ' + FONT_UI;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('点任意处关闭说明', cardX + cardW - padX, cardY + cardH - 6);
+      }
+      ctx.restore();
     }
 
     // 非合成单位的专属形象图标（大刀、长枪、弓箭、兽爪、钱田、铲子）

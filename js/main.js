@@ -64,6 +64,9 @@
       this.selected = null;       // { source: 'bench', index } | { source: 'board', col, row }
       this.targetingMode = null;  // null | 'enemy_unit' | 'self_ranged'
       this.targetingTimer = 0;
+      this.inspect = null;
+      this._longPressTimer = null;
+      this._longPressTriggered = false;
 
       this.toast = null;
       this.selfEmote = null;
@@ -664,6 +667,7 @@
       this.drag = null;
       this.selected = null;
       this.targetingMode = null;
+      this.inspect = null;
 
       if (this.mode === 'ai') {
         this.aiSim = new SHZ.BoardSim(this.setup, 'P2', true);
@@ -731,25 +735,30 @@
       }
 
       if (this.screen === 'battle') {
-        this.renderer.render({
-          mode: this.mode,
-          roomCode: this.roomCode,
-          netState: this.netState,
-          peerOnline: this.peerOnline,
-          aiLabel: this.aiLabel,
-          paused: this.paused,
-          setup: this.setup,
-          selfSim: this.selfSim,
-          oppSnapshot: this.oppSnapshot,
-          drag: this.drag,
-          selected: this.selected,
-          targetingMode: this.targetingMode,
-          toast: this.toast,
-          selfEmote: this.selfEmote,
-          oppEmote: this.oppEmote,
-          getActiveHeldCard: () => this._getActiveHeldCard()
-        });
+        this.renderer.render(this._buildRenderState());
       }
+    }
+
+    _buildRenderState() {
+      return {
+        mode: this.mode,
+        roomCode: this.roomCode,
+        netState: this.netState,
+        peerOnline: this.peerOnline,
+        aiLabel: this.aiLabel,
+        paused: this.paused,
+        setup: this.setup,
+        selfSim: this.selfSim,
+        oppSnapshot: this.oppSnapshot,
+        drag: this.drag,
+        selected: this.selected,
+        targetingMode: this.targetingMode,
+        inspect: this.inspect,
+        toast: this.toast,
+        selfEmote: this.selfEmote,
+        oppEmote: this.oppEmote,
+        getActiveHeldCard: () => this._getActiveHeldCard()
+      };
     }
 
     _stepBattleTick(dt) {
@@ -851,10 +860,23 @@
     }
 
     _bindCanvasInput() {
+      const clearLongPress = () => {
+        if (this._longPressTimer) {
+          clearTimeout(this._longPressTimer);
+          this._longPressTimer = null;
+        }
+      };
+
       this.canvas.addEventListener('pointerdown', (e) => {
         if (this.screen !== 'battle' || !this.selfSim) return;
         e.preventDefault();
         SHZ.sfx.unlock();
+
+        clearLongPress();
+        this._longPressTriggered = false;
+        if (this.inspect && this.inspect.pinned) {
+          this.inspect = null;
+        }
 
         const emPop = document.getElementById('emotePopover');
         if (emPop && !emPop.classList.contains('hidden')) {
@@ -862,6 +884,22 @@
         }
 
         const pt = this._canvasCoords(e);
+
+        // 手机触摸长按（~300ms）弹出清晰白话属性与用途说明卡
+        if (e.pointerType !== 'mouse') {
+          this._longPressTimer = setTimeout(() => {
+            this._longPressTimer = null;
+            if (this.screen !== 'battle' || !this.selfSim) return;
+            const info = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+            if (info) {
+              this._longPressTriggered = true;
+              this.drag = null;
+              this.inspect = Object.assign({ pinned: true }, info);
+              SHZ.sfx.clack();
+            }
+          }, 300);
+        }
+
         const hit = this.renderer.hitTest(pt.x, pt.y);
         if (!hit) {
           this.selected = null;
@@ -906,13 +944,21 @@
           }
         }
 
-        this._handleTapAction(hit);
+        this._handleTapAction(hit, pt);
       }, { passive: false });
 
       this.canvas.addEventListener('pointermove', (e) => {
+        if (this.screen !== 'battle' || !this.selfSim) return;
+        const pt = this._canvasCoords(e);
+
+        // 电脑端鼠标移到任何宝地、神兽、武器、怪物或按钮上实时显示说明卡
+        if (!this.drag && e.pointerType === 'mouse') {
+          this.inspect = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+          return;
+        }
+
         if (!this.drag || e.pointerId !== this.drag.pointerId) return;
         e.preventDefault();
-        const pt = this._canvasCoords(e);
         this.drag.x = pt.x;
         this.drag.y = pt.y;
         const dx = pt.x - this.drag.startX;
@@ -920,10 +966,18 @@
         if (!this.drag.moved && (dx * dx + dy * dy > 64)) {
           this.drag.moved = true;
           this.selected = null;
+          this.inspect = null;
+          clearLongPress();
         }
       }, { passive: false });
 
       const finishPointer = (e) => {
+        clearLongPress();
+        if (this._longPressTriggered) {
+          this._longPressTriggered = false;
+          this.drag = null;
+          return;
+        }
         if (!this.drag || e.pointerId !== this.drag.pointerId) return;
         const d = this.drag;
         this.drag = null;
@@ -932,9 +986,9 @@
         if (!d.moved) {
           // Treated as a crisp tap!
           if (d.source === 'bench') {
-            this._handleTapAction({ kind: 'bench', index: d.index });
+            this._handleTapAction({ kind: 'bench', index: d.index }, pt);
           } else if (d.source === 'board') {
-            this._handleTapAction({ kind: 'self_cell', col: d.col, row: d.row });
+            this._handleTapAction({ kind: 'self_cell', col: d.col, row: d.row }, pt);
           }
           return;
         }
@@ -984,10 +1038,19 @@
       };
 
       this.canvas.addEventListener('pointerup', finishPointer);
-      this.canvas.addEventListener('pointercancel', () => { this.drag = null; });
+      this.canvas.addEventListener('pointercancel', () => {
+        clearLongPress();
+        this._longPressTriggered = false;
+        this.drag = null;
+      });
+      this.canvas.addEventListener('pointerleave', () => {
+        if (this.inspect && !this.inspect.pinned) {
+          this.inspect = null;
+        }
+      });
     }
 
-    _handleTapAction(hit) {
+    _handleTapAction(hit, pt) {
       if (!hit || !this.selfSim) return;
 
       if (hit.kind === 'exit') {
@@ -1025,12 +1088,26 @@
       }
 
       if (hit.kind === 'modifier_info') {
+        if (pt) {
+          const info = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+          if (info) {
+            this.inspect = Object.assign({ pinned: true }, info);
+            return;
+          }
+        }
         const m = this.setup.modifier;
         this.showToast('【' + m.name + '】' + m.desc);
         return;
       }
 
       if (hit.kind === 'passive_talisman') {
+        if (pt) {
+          const info = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+          if (info) {
+            this.inspect = Object.assign({ pinned: true }, info);
+            return;
+          }
+        }
         const p = this.selfSim.passiveTalisman;
         if (p) this.showToast('【' + p.name + '】' + p.desc);
         return;
@@ -1056,6 +1133,13 @@
       if (hit.kind === 'opp_cell' && this.targetingMode === 'enemy_unit') {
         this._executeActiveTalisman({ col: hit.col, row: hit.row });
         this.targetingMode = null;
+        return;
+      }
+      if (hit.kind === 'opp_cell' && pt) {
+        const info = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+        if (info) {
+          this.inspect = Object.assign({ pinned: true }, info);
+        }
         return;
       }
 
@@ -1138,8 +1222,16 @@
         if (master) {
           SHZ.sfx.clack();
           this.selected = { source: 'board', col: master.col, row: master.row };
+          if (pt) {
+            const info = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+            if (info) this.inspect = Object.assign({ pinned: true }, info);
+          }
         } else {
           this.selected = null;
+          if (pt) {
+            const info = this.renderer.buildInspectData(pt.x, pt.y, this._buildRenderState());
+            if (info) this.inspect = Object.assign({ pinned: true }, info);
+          }
         }
       }
     }
@@ -1276,6 +1368,7 @@
       this.paused = false;
       this.selfSim = null;
       this.aiSim = null;
+      this.inspect = null;
       this._updateUrlRoomParam('');
       this._showOverlay('panelLobby');
     }
@@ -1316,9 +1409,10 @@
 
       let html = '<div class="guide-sec">' +
         '<h4>🎯 玩法快速说明</h4>' +
-        '<p>1. <strong>开局12金币，打怪掉金币</strong>：开局给 12 金币够抽第一轮 5 张牌起步；每打死一只小怪掉 <strong>1~2 金币</strong>（补满 5 张卡花 10 金币）。图标牌（大刀、长枪、弓箭、兽爪、钱田）可直接放进绿色空位守家或产钱，相同同星图标二合一升星。</p>' +
-        '<p>2. <strong>汉字牌专用于拼神兽</strong>：只有神兽合成牌是汉字！必须按<strong>左字在左、右字在右</strong>水平相邻摆放（如左边放「烛」、右边放「龙」）才会合体成 1×2 神兽；单放的汉字会<strong>打瞌睡冒 zZZ</strong>。合体后再抽到同名散字拖到神兽身上可<strong>连升 2 级</strong>！</p>' +
+        '<p>1. <strong>打怪掉金币，抽卡越买越贵</strong>：开局 12 金币，打死小怪掉 <strong>1~2 金币</strong>。抽满 5 张牌从 10 金币起步，随买卡次数递增变贵（记得摆「钱田」产钱！）。普通武器图标 1~6 星攻击约 <strong>10→100</strong>，相同同星拖一起升星。</p>' +
+        '<p>2. <strong>汉字牌拼 10 级神兽</strong>：只有神兽合成牌是汉字！按<strong>左字在左、右字在右</strong>横放两格即合体 1×2 神兽（1~10 级满级攻击约 <strong>50→200</strong>）；单放汉字会<strong>打瞌睡冒 zZZ</strong>。再抽到同名散字喂给神兽可<strong>直接升 2 级</strong>！</p>' +
         '<p>3. <strong>铲子挖岩石、场地抽卡区互换</strong>：深色凸起巨石不可放兵，抽到<strong>「铲子」</strong>拖过去即可挖成绿色空地（概率挖出金色<strong>★宝地</strong>，攻速+25%、升级翻倍）。场上任何单位都能随时<strong>拖回下方抽卡区或与抽卡区卡牌互换</strong>。</p>' +
+        '<p>4. <strong>悬停/长按看说明</strong>：电脑鼠标移到任意格子/神兽/武器/怪物上（手机长按或点击空地/宝地），即可弹出清晰的属性与用途说明卡。</p>' +
         '</div>';
 
       html += '<div class="guide-sec"><h4>🐉 十二山海神兽合成表' + (setup ? '（高亮为本局登场6只）' : '') + '</h4><div class="beast-grid">';

@@ -6,9 +6,14 @@
   // 8 cols x 6 rows logical grid per half-board
   SHZ.GRID_COLS = 8;
   SHZ.GRID_ROWS = 6;
-  SHZ.MERGE_MULT = 1.75; // 二合一升星约 1.75 倍伤害：前期铺满格子更划算，格子满了再合成升星
+  SHZ.MERGE_MULT = 1.56; // 基础图标 1星~6星满级约 10 -> 100 攻（每升1星×1.56倍，6星约9.24倍）
   SHZ.MAX_STAR = 6;
-  SHZ.SUMMON_COST = 10;  // 抽满5张卡花费10金币（平均每张2金币，按空位比例扣费）
+  SHZ.MAX_BEAST_LEVEL = 10; // 神兽 10 级满级（1级约 50 攻 -> 10级满级约 200 攻）
+  SHZ.SUMMON_COST = 10;     // 首轮抽满5张卡基础花费10金币，随累计买卡次数递增
+  SHZ.FARM_YIELDS = [0, 1, 2, 3, 5, 8, 12];
+  SHZ.getFarmYield = function (star) {
+    return SHZ.FARM_YIELDS[Math.min(6, Math.max(1, star || 1))] || 1;
+  };
 
   // 三张地图（名字与说明通俗易懂，预留充足水平双格方便拼合神兽）
   SHZ.MAPS = [
@@ -86,7 +91,7 @@
       role: '挥刀高伤',
       color: '#c0392b',
       ink: '#8e1e14',
-      atk: 30,
+      atk: 12,
       range: 1.75,
       interval: 0.74,
       pierce: 1,
@@ -102,9 +107,9 @@
       role: '直线穿透',
       color: '#2471a3',
       ink: '#154360',
-      atk: 22,
+      atk: 10,
       range: 2.65,
-      interval: 0.96,
+      interval: 0.94,
       pierce: 4,
       aoe: 0,
       isRanged: false,
@@ -118,9 +123,9 @@
       role: '远程快射',
       color: '#1e8449',
       ink: '#145a32',
-      atk: 18,
+      atk: 9,
       range: 3.75,
-      interval: 0.62,
+      interval: 0.60,
       pierce: 1,
       aoe: 0,
       isRanged: true,
@@ -134,9 +139,9 @@
       role: '扑击群伤',
       color: '#b9770e',
       ink: '#7e5109',
-      atk: 22,
+      atk: 11,
       range: 2.15,
-      interval: 1.10,
+      interval: 1.08,
       pierce: 1,
       aoe: 1.25,
       slowPct: 0.25,
@@ -158,7 +163,7 @@
       yieldAmt: 1,
       isRanged: false,
       stroke: 'hoe',
-      desc: '不打怪，每隔4.5秒自动产出 1 金币（升星产得更多）'
+      desc: '不打怪，每隔4.5秒自动产金币（1~6星每次产 1/2/3/5/8/12 金币）'
     },
     chisel: {
       id: 'chisel',
@@ -183,7 +188,7 @@
       weapon: '火焰吐息',
       color: '#d35400',
       accent: '#f39c12',
-      atk: 78,
+      atk: 58,
       range: 2.95,
       interval: 0.76,
       pierce: 4,
@@ -201,7 +206,7 @@
       weapon: '连珠火球',
       color: '#c0392b',
       accent: '#ff7675',
-      atk: 62,
+      atk: 52,
       range: 3.35,
       interval: 0.52,
       pierce: 1,
@@ -219,7 +224,7 @@
       weapon: '利爪猛劈',
       color: '#576574',
       accent: '#feca57',
-      atk: 96,
+      atk: 64,
       range: 2.35,
       interval: 0.70,
       pierce: 2,
@@ -237,7 +242,7 @@
       weapon: '远程风箭',
       color: '#1f618d',
       accent: '#5dade2',
-      atk: 68,
+      atk: 55,
       range: 4.55,
       interval: 0.78,
       pierce: 2,
@@ -255,7 +260,7 @@
       weapon: '天雷轰击',
       color: '#b7950b',
       accent: '#f7dc6f',
-      atk: 70,
+      atk: 56,
       range: 3.60,
       interval: 0.74,
       pierce: 1,
@@ -274,7 +279,7 @@
       weapon: '寒冰冲击',
       color: '#117864',
       accent: '#48c9b0',
-      atk: 60,
+      atk: 52,
       range: 2.65,
       interval: 0.84,
       pierce: 1,
@@ -293,7 +298,7 @@
       weapon: '巨口吞噬',
       color: '#6c3483',
       accent: '#bb8fce',
-      atk: 66,
+      atk: 55,
       range: 2.20,
       interval: 0.84,
       pierce: 1,
@@ -312,7 +317,7 @@
       weapon: '穿刺掉钱',
       color: '#884ea0',
       accent: '#d7bde2',
-      atk: 54,
+      atk: 48,
       range: 2.75,
       interval: 0.68,
       pierce: 2,
@@ -330,7 +335,7 @@
       weapon: '水枪穿透',
       color: '#2874a6',
       accent: '#85c1e9',
-      atk: 62,
+      atk: 53,
       range: 2.95,
       interval: 0.76,
       pierce: 4,
@@ -348,7 +353,7 @@
       weapon: '极速剑气',
       color: '#1e8449',
       accent: '#82e0aa',
-      atk: 52,
+      atk: 47,
       range: 2.55,
       interval: 0.50,
       pierce: 1,
@@ -367,7 +372,7 @@
       weapon: '弹射火羽',
       color: '#ca6f1e',
       accent: '#f8c471',
-      atk: 50,
+      atk: 46,
       range: 3.70,
       interval: 0.66,
       bounce: 3,
@@ -385,7 +390,7 @@
       weapon: '锁定精英',
       color: '#943126',
       accent: '#f5b7b1',
-      atk: 58,
+      atk: 54,
       range: 3.45,
       interval: 0.72,
       isRanged: true,
@@ -437,7 +442,7 @@
       icon: '💰',
       cd: 23,
       target: 'instant',
-      desc: '立刻获得 12 金币，如果抽卡区有空位再免费送你一把「铲子」挖空地'
+      desc: '立刻获得 15 金币，如果抽卡区有空位再免费送你一把「铲子」挖空地'
     },
     {
       id: 'nuwa_stone',
@@ -463,7 +468,7 @@
       id: 'hetu_luoshu',
       name: '抽卡打折',
       icon: '🪙',
-      desc: '每次抽满5张卡少花 2 金币（10→8），并且开局多送 4 金币'
+      desc: '每次抽卡固定打 8 折（越到后期省得越多），并且开局多送 4 金币'
     },
     {
       id: 'shanhai_scroll',
@@ -556,7 +561,7 @@
       char: '蛇',
       name: '九头蛇Boss',
       color: '#27ae60',
-      hpMult: 7.2,
+      hpMult: 1.75,
       speed: 0.65,
       skillDesc: '每隔7秒吐毒雾，让2个防守单位暂时变慢'
     },
@@ -565,7 +570,7 @@
       char: '刑',
       name: '巨斧战神Boss',
       color: '#c0392b',
-      hpMult: 9.0,
+      hpMult: 1.85,
       speed: 0.70,
       skillDesc: '每隔7秒劈裂1块空地，暂时不能放兵'
     },
@@ -574,7 +579,7 @@
       char: '婴',
       name: '水火怪Boss',
       color: '#2980b9',
-      hpMult: 10.8,
+      hpMult: 1.9,
       speed: 0.74,
       skillDesc: '每隔一段时间撑起水盾减少受到的伤害'
     },
@@ -583,7 +588,7 @@
       char: '沌',
       name: '混沌魔王Boss',
       color: '#8e44ad',
-      hpMult: 12.8,
+      hpMult: 1.9,
       speed: 0.80,
       skillDesc: '边走边少量回血，考验队伍集火伤害'
     }
