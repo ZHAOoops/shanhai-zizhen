@@ -382,7 +382,7 @@
         return {
           title: '神兽合成字「' + ch + '」',
           badge: inRoster.length > 1 ? '可拼多只神兽' : '未合体单字',
-          badgeColor: '#bb8fce',
+          badgeColor: '#7d3c98',
           stats: recipes.length ? ('拼法：' + recipes.join('  /  ')) : '左右相邻拼成神兽',
           lines: [
             '干嘛用的：专门用来合成两字神兽！单独放场上会打瞌睡（冒zZZ）不会打怪。',
@@ -404,7 +404,7 @@
           return {
             title: def.name + '（' + st + '星 · 产钱建筑）',
             badge: st >= SHZ.MAX_STAR ? '已满6星' : '同星二合一升星',
-            badgeColor: '#2ecc71',
+            badgeColor: '#1e8449',
             stats: '产出：每次 +' + gain + ' 金币  |  速度：每 ' + interval.toFixed(1) + ' 秒产1次',
             lines: [
               '干嘛用的：不打怪，专门自动给你产金币（后期抽卡变贵时特别关键）。',
@@ -418,7 +418,7 @@
         const aps = spdMult / def.interval;
         const rng = def.range * (1 + (buffRangePerm || 0));
         const usageMap = {
-          blade: '干嘛用的：挥大刀近距离劈怪，基础武器里单下伤害最高，最适合摆在道路拐弯处。',
+          blade: '干嘛用的：以自身为圆心挥刀转一圈，周围射程内的怪物同时受高额群伤，最适合摆在道路拐弯处！',
           spear: '干嘛用的：刺出长枪一下捅穿直线上最多 4 只怪，顺着直路摆一枪能串一排怪。',
           bow: '干嘛用的：射程最远、射速最快的远程弓箭，放在后排空位也能跨格射怪。',
           stomp: '干嘛用的：飞扑重爪砸地，同时震伤周围一圈（1.25格）怪物，并让怪减速 25% 走慢点。'
@@ -428,10 +428,11 @@
           '怎么变强：两个相同且同星级的武器拖到一起升 1 星（1星约10攻 → 6星满级约100攻）。'
         ];
         if (onFudi) lines.push('★ 当前正踩在金色宝地上：攻击速度额外 +25%！');
+        const typeTag = def.isRanged ? '远程单点' : ((unitId === 'blade' || unitId === 'stomp') ? '范围群伤' : '直线穿透');
         return {
-          title: def.name + '（' + st + '星 · ' + (def.isRanged ? '远程武器' : '近中程武器') + '）',
+          title: def.name + '（' + st + '星 · ' + typeTag + '）',
           badge: st >= SHZ.MAX_STAR ? '已满6星' : '最高6星',
-          badgeColor: '#f39c12',
+          badgeColor: '#c96f18',
           stats: '攻击：' + Math.round(atk) + '  |  攻速：' + aps.toFixed(2) + '次/秒  |  射程：' + rng.toFixed(1) + '格',
           lines
         };
@@ -463,7 +464,7 @@
         return {
           title: def.name + '（Lv.' + lv + '/' + maxLv + ' · 左「' + def.chars[0] + '」+右「' + def.chars[1] + '」）',
           badge: isMax ? '已满10级' : (def.rarity === 'gold' ? '金色神兽' : '紫色神兽'),
-          badgeColor: def.rarity === 'gold' ? '#ffd700' : '#d2b4de',
+          badgeColor: def.rarity === 'gold' ? '#c9780e' : '#7d3c98',
           stats: '攻击：' + Math.round(atk) + '  |  攻速：' + aps.toFixed(2) + '次/秒  |  射程：' + rng.toFixed(1) + '格' + xpPart,
           lines
         };
@@ -482,7 +483,7 @@
             return {
               title: e.isBoss ? ('Boss · ' + e.bossName) : ('怪物「' + e.char + '」'),
               badge: e.isBoss ? '漏掉扣2颗心' : '漏掉扣1颗心',
-              badgeColor: '#ff7675',
+              badgeColor: '#c0392b',
               stats: '血量：' + Math.max(1, Math.ceil(e.hp)) + ' / ' + e.maxHp + '  |  移速：' + e.speed.toFixed(2) + '格/秒  |  打死掉：+' + (e.reward || 1) + '金币',
               lines: [
                 e.isBoss && bDef
@@ -512,7 +513,7 @@
             return {
               title: '我方基地（当前 ' + sim.hp + '/' + sim.maxHp + ' 颗心）',
               badge: sim.shields > 0 ? ('免伤盾×' + sim.shields) : '护盾已用完',
-              badgeColor: '#2ecc71',
+              badgeColor: '#1e8449',
               stats: '小怪进门 -1心  |  Boss进门 -2心  |  心扣光则本局落败',
               lines: [
                 '干嘛用的：你要守护的终点老家！所有怪物都会沿着道路往这里走。',
@@ -566,7 +567,7 @@
             return {
               title: '铲子（开地工具）',
               badge: '拖到岩石上用',
-              badgeColor: '#95afc0',
+              badgeColor: '#4a6572',
               stats: '可挖开 1 块深色岩石  |  全挖完后喂给单位永久 +15% 攻速',
               lines: ['干嘛用的：把它拖到深色凸起的岩石格上，就能挖出一格可放兵的空地（12%概率挖出金色★宝地）！'],
               anchorY: cy
@@ -578,7 +579,7 @@
           return {
             title: '★ 金色宝地（幸运增益格）',
             badge: '强力风水格',
-            badgeColor: '#ffd700',
+            badgeColor: '#c9780e',
             stats: '站上面的单位：攻击速度 +25%  |  神兽打怪升级经验 +50%',
             lines: [
               '宝地什么意思：用铲子挖岩石时运气好（12%概率，遍地金格局45%）挖出来的黄金加成格！',
@@ -603,7 +604,7 @@
           return {
             title: '铲子（开地工具）',
             badge: '挖岩石专用',
-            badgeColor: '#95afc0',
+            badgeColor: '#4a6572',
             stats: '挖开 1 块深色岩石 → 变绿色空地（12%概率出金色★宝地）',
             lines: [
               '干嘛用的：把场上深色凸起的岩石挖成可以放兵的空地。',
@@ -631,7 +632,7 @@
         return {
           title: '主动技能 · ' + t.name,
           badge: sim.talismanCd <= 0 ? '已就绪可释放' : ('冷却剩 ' + sim.talismanCd.toFixed(1) + '秒'),
-          badgeColor: '#d2b4de',
+          badgeColor: '#7d3c98',
           stats: '完整冷却时间：' + sim.talismanMaxCd + ' 秒（不耗金币，冷却好就能点）',
           lines: ['干嘛用的：' + t.desc + '。'],
           anchorY: this.layout.actionBar.y
@@ -642,7 +643,7 @@
         return {
           title: '被动加成 · ' + p.name,
           badge: '整局自动生效',
-          badgeColor: '#82e0aa',
+          badgeColor: '#1e8449',
           stats: '无需手动点击，整局自动提供增益',
           lines: ['干嘛用的：' + p.desc + '。'],
           anchorY: this.layout.actionBar.y
@@ -653,7 +654,7 @@
         return {
           title: '本局特殊效果 · ' + m.name,
           badge: '双方完全相同',
-          badgeColor: '#ffeaa7',
+          badgeColor: '#7d3c98',
           stats: '对本局双方同时生效的全局规则',
           lines: ['干嘛用的：' + m.desc],
           anchorY: this.layout.centerBar.y
@@ -663,7 +664,7 @@
         return {
           title: '💰 卖掉换钱区',
           badge: '回收换金币',
-          badgeColor: '#f39c12',
+          badgeColor: '#c96f18',
           stats: '普通牌 +1金币  |  单字汉字牌 +2金币  |  高星按星级  |  神兽返 5+等级 金币',
           lines: ['干嘛用的：卡手或者急缺 1~2 金币抽卡时，把抽卡区或场上的单位拖进来直接换成金币。'],
           anchorY: this.layout.benchBar.y
@@ -676,7 +677,7 @@
         return {
           title: '🎲 抽卡补牌',
           badge: emptySlots > 0 ? ('花 ' + actualCost + ' 金币补 ' + emptySlots + ' 张') : '抽卡区已满',
-          badgeColor: '#f39c12',
+          badgeColor: '#c96f18',
           stats: '当前5张价：' + fullCost + ' 金币（已买 ' + (sim.cardsBought || 0) + ' 张 · 越买越贵）',
           lines: [
             '真随机概率：全卡池独立随机抽取（神兽单字 32% 略高于大刀/长枪/弓箭 12%、兽爪/钱田 11%、铲子 10%，12只神兽全进池不保底成对）。',
@@ -718,7 +719,7 @@
           return {
             title: '★ 对手的金色宝地',
             badge: '幸运增益格',
-            badgeColor: '#ffd700',
+            badgeColor: '#c9780e',
             stats: '站上面的单位：攻击速度 +25%  |  神兽升级经验 +50%',
             lines: ['宝地什么意思：用铲子挖岩石时（12%概率）挖出来的黄金格，对手把主力摆在上面会变强！'],
             anchorY: ay
@@ -762,14 +763,14 @@
     _drawBackground(ctx, state) {
       const { W, H } = this.layout;
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, '#12161f');
-      grad.addColorStop(0.45, '#181e29');
-      grad.addColorStop(1, '#11151d');
+      grad.addColorStop(0, '#fcfaf4');
+      grad.addColorStop(0.48, '#f3f7f4');
+      grad.addColorStop(1, '#f1eada');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
       // Subtle classical cloud/grid watermark lines
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.04)';
+      ctx.strokeStyle = 'rgba(176, 154, 112, 0.09)';
       ctx.lineWidth = 1;
       for (let y = 36; y < H; y += 44) {
         ctx.beginPath();
@@ -784,9 +785,9 @@
       // Exit button
       const exitRect = { x: tb.x, y: tb.y + 2, w: 48, h: tb.h - 4 };
       this.hitZones.exitBtn = exitRect;
-      fillRoundRect(ctx, exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8, 'rgba(255,255,255,0.08)');
-      strokeRoundRect(ctx, exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8, 'rgba(255,255,255,0.16)', 1);
-      ctx.fillStyle = '#dfe6e9';
+      fillRoundRect(ctx, exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8, 'rgba(255,255,255,0.88)');
+      strokeRoundRect(ctx, exitRect.x, exitRect.y, exitRect.w, exitRect.h, 8, 'rgba(196,180,148,0.55)', 1);
+      ctx.fillStyle = '#3b4642';
       ctx.font = '600 11.5px ' + FONT_UI;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -807,7 +808,7 @@
         pauseRect.w,
         pauseRect.h,
         8,
-        state.paused ? 'rgba(243, 156, 18, 0.36)' : 'rgba(255,255,255,0.10)'
+        state.paused ? '#fff3d6' : 'rgba(255,255,255,0.88)'
       );
       strokeRoundRect(
         ctx,
@@ -816,20 +817,21 @@
         pauseRect.w,
         pauseRect.h,
         8,
-        state.paused ? '#f1c40f' : 'rgba(255,255,255,0.22)',
-        state.paused ? 1.8 : 1
+        state.paused ? '#df9124' : 'rgba(196,180,148,0.55)',
+        state.paused ? 1.6 : 1
       );
-      ctx.fillStyle = state.paused ? '#ffeaa7' : '#ffffff';
+      ctx.fillStyle = state.paused ? '#b35c09' : '#2d3733';
       ctx.font = 'bold 11.5px ' + FONT_UI;
       ctx.fillText(state.paused ? '▶继续' : '⏸暂停', pauseRect.x + pauseRect.w * 0.5, pauseRect.y + pauseRect.h * 0.5);
 
-      fillRoundRect(ctx, guideRect.x, guideRect.y, guideRect.w, guideRect.h, 8, 'rgba(241, 196, 15, 0.14)');
-      strokeRoundRect(ctx, guideRect.x, guideRect.y, guideRect.w, guideRect.h, 8, 'rgba(241, 196, 15, 0.38)', 1);
-      ctx.fillStyle = '#f9e79f';
+      fillRoundRect(ctx, guideRect.x, guideRect.y, guideRect.w, guideRect.h, 8, '#e8f4ee');
+      strokeRoundRect(ctx, guideRect.x, guideRect.y, guideRect.w, guideRect.h, 8, '#b6dccb', 1);
+      ctx.fillStyle = '#1b684e';
       ctx.font = '600 11.5px ' + FONT_UI;
       ctx.fillText('图鉴', guideRect.x + guideRect.w * 0.5, guideRect.y + guideRect.h * 0.5);
 
-      fillRoundRect(ctx, muteRect.x, muteRect.y, muteRect.w, muteRect.h, 8, 'rgba(255,255,255,0.08)');
+      fillRoundRect(ctx, muteRect.x, muteRect.y, muteRect.w, muteRect.h, 8, 'rgba(255,255,255,0.88)');
+      strokeRoundRect(ctx, muteRect.x, muteRect.y, muteRect.w, muteRect.h, 8, 'rgba(196,180,148,0.55)', 1);
       ctx.fillStyle = SHZ.sfx.muted ? '#95a5a6' : '#f1c40f';
       ctx.font = '14px ' + FONT_UI;
       ctx.fillText(SHZ.sfx.muted ? '🔇' : '🔊', muteRect.x + muteRect.w * 0.5, muteRect.y + muteRect.h * 0.5);
@@ -839,12 +841,13 @@
       const pillW = Math.max(70, pauseRect.x - pillX - 5);
       const pillRect = { x: pillX, y: tb.y + 2, w: pillW, h: tb.h - 4 };
       this.hitZones.roomPill = pillRect;
-      fillRoundRect(ctx, pillRect.x, pillRect.y, pillRect.w, pillRect.h, 8, 'rgba(255,255,255,0.06)');
+      fillRoundRect(ctx, pillRect.x, pillRect.y, pillRect.w, pillRect.h, 8, 'rgba(255,255,255,0.82)');
+      strokeRoundRect(ctx, pillRect.x, pillRect.y, pillRect.w, pillRect.h, 8, 'rgba(196,180,148,0.45)', 1);
 
-      let statusDot = '#2ecc71';
+      let statusDot = '#27ae60';
       let label = state.setup.map.name;
       if (state.mode === 'pvp') {
-        if (state.netState === 'connected') statusDot = '#2ecc71';
+        if (state.netState === 'connected') statusDot = '#27ae60';
         else if (state.netState === 'reconnecting' || state.netState === 'connecting') statusDot = '#f39c12';
         else statusDot = '#e74c3c';
         label = '房' + state.roomCode + (state.peerOnline ? '·在线(点复制)' : '·重连中');
@@ -855,7 +858,7 @@
       ctx.fillStyle = statusDot;
       ctx.fill();
 
-      ctx.fillStyle = '#ecf0f1';
+      ctx.fillStyle = '#2b3531';
       ctx.font = '600 11.5px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.fillText(label, pillRect.x + 21, pillRect.y + pillRect.h * 0.5, pillRect.w - 26);
@@ -868,16 +871,16 @@
       const snap = state.oppSnapshot;
 
       // Opponent header strip
-      ctx.fillStyle = '#b2bec3';
+      ctx.fillStyle = '#5c6964';
       ctx.font = '600 11.5px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      const oppTitle = state.mode === 'pvp' ? '对手阵地 · 真人实时镜像' : ('对手阵地 · ' + state.aiLabel);
+      const oppTitle = state.mode === 'pvp' ? '对手阵地 · 实时镜像' : ('对手阵地 · ' + state.aiLabel);
       ctx.fillText(oppTitle, og.x, oh.y + oh.h * 0.5);
 
       if (snap) {
         const heartsStr = '❤'.repeat(Math.max(0, snap.hp)) + '♡'.repeat(Math.max(0, (snap.maxHp || 5) - snap.hp));
-        ctx.fillStyle = '#ff7675';
+        ctx.fillStyle = '#d63031';
         ctx.font = '12px ' + FONT_UI;
         ctx.textAlign = 'right';
         const shieldTxt = snap.shields > 0 ? ' 🛡×' + snap.shields : '';
@@ -886,7 +889,7 @@
 
       // Opponent mini-grid background
       const map = state.setup.map;
-      fillRoundRect(ctx, og.x - 2, og.y - 2, og.w + 4, og.h + 4, 8, '#0f141c');
+      fillRoundRect(ctx, og.x - 2, og.y - 2, og.w + 4, og.h + 4, 8, '#e6ede8');
       const targetHighlight = state.targetingMode === 'enemy_unit';
       strokeRoundRect(
         ctx,
@@ -895,7 +898,7 @@
         og.w + 4,
         og.h + 4,
         8,
-        targetHighlight ? '#00cec9' : 'rgba(255,255,255,0.14)',
+        targetHighlight ? '#00a8a3' : 'rgba(182, 166, 134, 0.55)',
         targetHighlight ? 2.2 : 1
       );
 
@@ -909,12 +912,12 @@
           const cy = og.y + item.r * og.cell;
           if (!item.u) {
             // 对手未挖开的深色岩石块
-            fillRoundRect(ctx, cx + 1.5, cy + 2, og.cell - 3, og.cell - 3, 3, '#1b1e23');
-            fillRoundRect(ctx, cx + 2, cy + 1.5, og.cell - 4, og.cell - 4.5, 3, '#464b53');
+            fillRoundRect(ctx, cx + 1.5, cy + 2, og.cell - 3, og.cell - 3, 3, '#b8c3cc');
+            fillRoundRect(ctx, cx + 2, cy + 1.5, og.cell - 4, og.cell - 4.5, 3, '#738290');
           } else {
             // 对手已解锁的可放置亮色格
-            fillRoundRect(ctx, cx + 1, cy + 1, og.cell - 2, og.cell - 2, 3, item.f ? 'rgba(241,196,15,0.26)' : 'rgba(46, 204, 113, 0.16)');
-            strokeRoundRect(ctx, cx + 1, cy + 1, og.cell - 2, og.cell - 2, 3, item.f ? 'rgba(241,196,15,0.65)' : 'rgba(115, 230, 168, 0.42)', 0.8);
+            fillRoundRect(ctx, cx + 1, cy + 1, og.cell - 2, og.cell - 2, 3, item.f ? 'rgba(255, 224, 120, 0.58)' : 'rgba(88, 214, 141, 0.28)');
+            strokeRoundRect(ctx, cx + 1, cy + 1, og.cell - 2, og.cell - 2, 3, item.f ? '#d98e16' : 'rgba(46, 168, 102, 0.50)', 0.8);
           }
           if (item.unit) {
             if (item.unit.t === 'B') {
@@ -936,9 +939,9 @@
           const bw = og.cell * 2 - 3;
           const bh = og.cell - 3;
           const isGold = bDef.rarity === 'gold';
-          fillRoundRect(ctx, bx, by, bw, bh, 4, isGold ? '#5c3d08' : '#3c1e54');
-          strokeRoundRect(ctx, bx, by, bw, bh, 4, isGold ? '#f1c40f' : '#bb8fce', 1.4);
-          ctx.fillStyle = isGold ? '#ffeaa7' : '#f5eef8';
+          fillRoundRect(ctx, bx, by, bw, bh, 4, isGold ? '#fff3d1' : '#f6ecfc');
+          strokeRoundRect(ctx, bx, by, bw, bh, 4, isGold ? '#d48806' : '#8e44ad', 1.3);
+          ctx.fillStyle = isGold ? '#8a4604' : '#522173';
           ctx.font = 'bold ' + Math.max(9, Math.floor(og.cell * 0.52)) + 'px ' + FONT_SERIF;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -947,7 +950,7 @@
             fillRoundRect(ctx, bx, by, bw, bh, 4, 'rgba(129, 236, 236, 0.45)');
           }
           if (targetHighlight) {
-            strokeRoundRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 5, '#00cec9', 1.8);
+            strokeRoundRect(ctx, bx - 1, by - 1, bw + 2, bh + 2, 5, '#00a8a3', 1.8);
           }
         }
 
@@ -991,32 +994,32 @@
       }
 
       // Opponent Right Side Info Card
-      fillRoundRect(ctx, sp.x, sp.y, sp.w, sp.h, 8, 'rgba(255,255,255,0.04)');
-      strokeRoundRect(ctx, sp.x, sp.y, sp.w, sp.h, 8, 'rgba(255,255,255,0.10)', 1);
+      fillRoundRect(ctx, sp.x, sp.y, sp.w, sp.h, 9, 'rgba(255,255,255,0.86)');
+      strokeRoundRect(ctx, sp.x, sp.y, sp.w, sp.h, 9, 'rgba(198,182,150,0.52)', 1);
       if (snap) {
         const oppAct = SHZ.ACTIVE_TALISMANS.find((t) => t.id === snap.actId);
         const oppPas = SHZ.PASSIVE_TALISMANS.find((t) => t.id === snap.pasId);
         let yy = sp.y + 14;
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#95a5a6';
+        ctx.fillStyle = '#7b8782';
         ctx.font = '10.5px ' + FONT_UI;
         ctx.fillText('对手技能', sp.x + 7, yy);
         yy += 16;
-        ctx.fillStyle = '#f9e79f';
+        ctx.fillStyle = '#a85a08';
         ctx.font = 'bold 11.5px ' + FONT_UI;
         ctx.fillText('⚡' + (oppAct ? oppAct.name : '未选'), sp.x + 7, yy, sp.w - 12);
         yy += 15;
-        ctx.fillStyle = '#82e0aa';
+        ctx.fillStyle = '#1c7557';
         ctx.font = '11px ' + FONT_UI;
         ctx.fillText('◈' + (oppPas ? oppPas.name : '未选'), sp.x + 7, yy, sp.w - 12);
         yy += 18;
-        ctx.fillStyle = '#dfe6e9';
+        ctx.fillStyle = '#38443f';
         ctx.font = '11px ' + FONT_UI;
         ctx.fillText('🪙 金币 ' + Math.floor(snap.spirit || 0), sp.x + 7, yy, sp.w - 12);
         yy += 15;
         ctx.fillText('⚔ 击败 ' + (snap.kills || 0), sp.x + 7, yy, sp.w - 12);
         yy += 15;
-        ctx.fillStyle = '#f1c40f';
+        ctx.fillStyle = '#b56708';
         ctx.fillText('🐉 神兽 ' + ((snap.beasts && snap.beasts.length) || 0) + ' 只', sp.x + 7, yy, sp.w - 12);
       }
     }
@@ -1028,9 +1031,9 @@
       // Emote button on right
       const emoteRect = { x: cb.x + cb.w - 40, y: cb.y + 1, w: 40, h: cb.h - 2 };
       this.hitZones.emoteBtn = emoteRect;
-      fillRoundRect(ctx, emoteRect.x, emoteRect.y, emoteRect.w, emoteRect.h, 7, 'rgba(255,255,255,0.08)');
-      strokeRoundRect(ctx, emoteRect.x, emoteRect.y, emoteRect.w, emoteRect.h, 7, 'rgba(255,255,255,0.16)', 1);
-      ctx.fillStyle = '#ffeaa7';
+      fillRoundRect(ctx, emoteRect.x, emoteRect.y, emoteRect.w, emoteRect.h, 7, 'rgba(255,255,255,0.88)');
+      strokeRoundRect(ctx, emoteRect.x, emoteRect.y, emoteRect.w, emoteRect.h, 7, 'rgba(196,180,148,0.55)', 1);
+      ctx.fillStyle = '#2d3733';
       ctx.font = '14px ' + FONT_UI;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1040,15 +1043,15 @@
       const waveW = 122;
       const waveRect = { x: cb.x, y: cb.y + 1, w: waveW, h: cb.h - 2 };
       const isBossWave = sim.wave > 0 && sim.wave % 4 === 0;
-      fillRoundRect(ctx, waveRect.x, waveRect.y, waveRect.w, waveRect.h, 7, isBossWave ? 'rgba(192, 57, 43, 0.35)' : 'rgba(41, 128, 185, 0.24)');
-      strokeRoundRect(ctx, waveRect.x, waveRect.y, waveRect.w, waveRect.h, 7, isBossWave ? '#ff7675' : 'rgba(133,193,233,0.4)', 1);
+      fillRoundRect(ctx, waveRect.x, waveRect.y, waveRect.w, waveRect.h, 7, isBossWave ? '#fdecea' : '#e7f2f8');
+      strokeRoundRect(ctx, waveRect.x, waveRect.y, waveRect.w, waveRect.h, 7, isBossWave ? '#eb9b93' : '#b2d4e8', 1);
 
       const waveCap = state.setup.endless ? '∞' : '16';
       const nextIn = Math.max(0, Math.ceil(sim.nextWaveTime - sim.elapsed));
       const waveLabel = sim.wave === 0
         ? '即将开波 ' + nextIn + 's'
         : ('第 ' + sim.wave + '/' + waveCap + ' 波 · ' + nextIn + 's');
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isBossWave ? '#b02a1e' : '#1b557a';
       ctx.font = 'bold 11.5px ' + FONT_UI;
       ctx.fillText(waveLabel, waveRect.x + waveRect.w * 0.5, waveRect.y + waveRect.h * 0.5);
 
@@ -1057,11 +1060,11 @@
       const modW = Math.max(80, emoteRect.x - modX - 6);
       const modRect = { x: modX, y: cb.y + 1, w: modW, h: cb.h - 2 };
       this.hitZones.modifierPill = modRect;
-      fillRoundRect(ctx, modRect.x, modRect.y, modRect.w, modRect.h, 7, 'rgba(155, 89, 182, 0.22)');
-      strokeRoundRect(ctx, modRect.x, modRect.y, modRect.w, modRect.h, 7, 'rgba(187, 143, 206, 0.45)', 1);
-      ctx.fillStyle = '#f5eef8';
+      fillRoundRect(ctx, modRect.x, modRect.y, modRect.w, modRect.h, 7, '#f5edf9');
+      strokeRoundRect(ctx, modRect.x, modRect.y, modRect.w, modRect.h, 7, '#d5bce4', 1);
+      ctx.fillStyle = '#5f2b7a';
       ctx.font = '600 11px ' + FONT_UI;
-      ctx.fillText('✨ 效果·' + state.setup.modifier.name + ' ⓘ', modRect.x + modRect.w * 0.5, modRect.y + modRect.h * 0.5, modRect.w - 10);
+      ctx.fillText('词条 · ' + state.setup.modifier.name + ' ⓘ', modRect.x + modRect.w * 0.5, modRect.y + modRect.h * 0.5, modRect.w - 10);
     }
 
     _drawPlayerHud(ctx, state) {
@@ -1074,14 +1077,14 @@
       // Hearts + Shields
       ctx.textAlign = 'left';
       const hearts = '❤'.repeat(Math.max(0, sim.hp)) + '♡'.repeat(Math.max(0, sim.maxHp - sim.hp));
-      ctx.fillStyle = '#ff6b6b';
+      ctx.fillStyle = '#d63031';
       ctx.font = 'bold 13px ' + FONT_UI;
       const shieldStr = sim.shields > 0 ? '  🛡免伤盾×' + sim.shields : '';
       ctx.fillText('生命 ' + hearts + shieldStr, sh.x + 2, cy);
 
       // Gold coins badge on right
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#f9e79f';
+      ctx.fillStyle = '#a85a06';
       ctx.font = 'bold 13.5px ' + FONT_UI;
       ctx.fillText('🪙 金币 ' + Math.floor(sim.spirit) + '   ⚔ ' + sim.kills, sh.x + sh.w - 2, cy);
     }
@@ -1116,7 +1119,7 @@
       // Subtle dashed spirit trail moving toward Sacred Tree
       ctx.setLineDash([Math.max(3, cSize * 0.16), Math.max(4, cSize * 0.22)]);
       ctx.lineDashOffset = -(this.time * (isMini ? 10 : 18));
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
       ctx.lineWidth = Math.max(1, cSize * 0.06);
       ctx.stroke();
       ctx.restore();
@@ -1175,7 +1178,7 @@
       const sim = state.selfSim;
       const cs = g.cell;
 
-      strokeRoundRect(ctx, g.x - 2, g.y - 2, g.w + 4, g.h + 4, 11, 'rgba(241, 196, 15, 0.25)', 1.5);
+      strokeRoundRect(ctx, g.x - 2, g.y - 2, g.w + 4, g.h + 4, 11, 'rgba(186, 168, 132, 0.60)', 1.5);
       this._drawRoadLayer(ctx, g, state.setup.map, false);
 
       // Shield ring around Sacred Tree if shields > 0
@@ -1207,8 +1210,8 @@
           const y = g.y + r * cs;
 
           if (!cell.unlocked) {
-            // 未解锁岩石格：深色凹坑 + 凸起立体裂纹灰褐巨石，与翠绿空地形成强烈反差！
-            fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#111419');
+            // 未解锁岩石格：浅灰石坑 + 凸起立体青灰巨石，与翠绿草地形成鲜明反差！
+            fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#c6d0d8');
             ctx.save();
             const rx = x + cs * 0.5;
             const ry = y + cs * 0.5;
@@ -1223,10 +1226,10 @@
             ctx.lineTo(rx + rr * 0.82, ry + rr * 0.65);
             ctx.lineTo(rx + rr * 0.10, ry + rr * 0.88);
             ctx.closePath();
-            ctx.fillStyle = '#3b3e45';
+            ctx.fillStyle = '#6c7a89';
             ctx.fill();
             ctx.lineWidth = 1.4;
-            ctx.strokeStyle = '#1b1d22';
+            ctx.strokeStyle = '#47535f';
             ctx.stroke();
             // 岩石左上受光切面
             ctx.beginPath();
@@ -1236,7 +1239,7 @@
             ctx.lineTo(rx + rr * 0.12, ry - rr * 0.08);
             ctx.lineTo(rx - rr * 0.35, ry + rr * 0.12);
             ctx.closePath();
-            ctx.fillStyle = '#5c616b';
+            ctx.fillStyle = '#92a0ad';
             ctx.fill();
             // 岩石裂纹线
             ctx.beginPath();
@@ -1245,21 +1248,21 @@
             ctx.lineTo(rx - rr * 0.10, ry + rr * 0.42);
             ctx.moveTo(rx + rr * 0.08, ry - rr * 0.05);
             ctx.lineTo(rx + rr * 0.44, ry + rr * 0.18);
-            ctx.strokeStyle = '#202329';
+            ctx.strokeStyle = '#47535f';
             ctx.lineWidth = 1.5;
             ctx.stroke();
             ctx.restore();
 
             if (isHoldingChisel) {
               const pulse = 0.45 + 0.35 * Math.sin(this.time * 6);
-              fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(241, 196, 15, 0.14)');
-              strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(255, 215, 0, ' + pulse.toFixed(2) + ')', 2.4);
+              fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(243, 156, 18, 0.22)');
+              strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(211, 84, 0, ' + pulse.toFixed(2) + ')', 2.4);
             }
           } else {
             // 已解锁可放置空地：明亮通透的翠玉方格 + 清晰边框 + 空位准星！
             const plotBg = cell.fudi
-              ? 'rgba(241, 196, 15, 0.26)'
-              : (isHoldingPlaceable && !cell.unit ? 'rgba(46, 204, 113, 0.25)' : 'rgba(46, 204, 113, 0.15)');
+              ? 'rgba(255, 224, 122, 0.56)'
+              : (isHoldingPlaceable && !cell.unit ? 'rgba(72, 209, 134, 0.36)' : 'rgba(130, 224, 170, 0.34)');
             fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, plotBg);
             strokeRoundRect(
               ctx,
@@ -1269,13 +1272,13 @@
               cs - 4,
               7,
               cell.fudi
-                ? '#f1c40f'
-                : (isHoldingPlaceable && !cell.unit ? '#2ecc71' : 'rgba(115, 230, 168, 0.58)'),
+                ? '#d98c14'
+                : (isHoldingPlaceable && !cell.unit ? '#229954' : 'rgba(46, 168, 102, 0.48)'),
               cell.fudi ? 1.8 : 1.4
             );
 
             if (cell.fudi && !cell.unit) {
-              ctx.fillStyle = 'rgba(255, 234, 167, 0.78)';
+              ctx.fillStyle = '#9a5406';
               ctx.font = 'bold ' + Math.floor(cs * 0.28) + 'px ' + FONT_UI;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
@@ -1286,7 +1289,7 @@
               const cy = y + cs * 0.5;
               const arm = cs * 0.11;
               ctx.save();
-              ctx.strokeStyle = isHoldingPlaceable ? 'rgba(171, 235, 198, 0.65)' : 'rgba(171, 235, 198, 0.32)';
+              ctx.strokeStyle = isHoldingPlaceable ? 'rgba(34, 153, 84, 0.65)' : 'rgba(46, 168, 102, 0.35)';
               ctx.lineWidth = 1.4;
               ctx.beginPath();
               ctx.moveTo(cx - arm, cy);
@@ -1298,8 +1301,8 @@
             }
 
             if (cell.craterTimer > 0) {
-              fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(192, 57, 43, 0.38)');
-              ctx.fillStyle = '#ff7675';
+              fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(231, 76, 60, 0.26)');
+              ctx.fillStyle = '#b02a1e';
               ctx.font = 'bold ' + Math.floor(cs * 0.28) + 'px ' + FONT_UI;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
@@ -1314,9 +1317,9 @@
                 sim._findMatchingBeastOrdered(heldBeastChar, sim.cells[r][c + 1].unit.char);
               const matchedB = matchFromLeft || matchFromRight;
               if (matchedB) {
-                fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(46, 204, 113, 0.28)');
-                strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#2ecc71', 2.2);
-                ctx.fillStyle = '#abebc6';
+                fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(46, 204, 113, 0.36)');
+                strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#1e8449', 2.2);
+                ctx.fillStyle = '#145a32';
                 ctx.font = 'bold 10.5px ' + FONT_UI;
                 ctx.textAlign = 'center';
                 ctx.fillText('拼' + matchedB.name, x + cs * 0.5, y + cs * 0.5);
@@ -1489,9 +1492,9 @@
         const pw = Math.min(g.w - 16, 268);
         const px = g.x + (g.w - pw) * 0.5;
         const py = g.y + g.h - 32;
-        fillRoundRect(ctx, px, py, pw, 26, 13, 'rgba(20, 26, 36, 0.90)');
-        strokeRoundRect(ctx, px, py, pw, 26, 13, '#f1c40f', 1.4);
-        ctx.fillStyle = '#ffeaa7';
+        fillRoundRect(ctx, px, py, pw, 26, 13, 'rgba(255, 252, 244, 0.95)');
+        strokeRoundRect(ctx, px, py, pw, 26, 13, '#df9124', 1.4);
+        ctx.fillStyle = '#8f4d06';
         ctx.font = 'bold 11.5px ' + FONT_UI;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -1509,7 +1512,57 @@
         const p = Math.max(0, Math.min(1, st.t));
 
         ctx.save();
-        if (st.kind === 'blade_cleave') {
+        if (st.kind === 'blade_spin') {
+          // 「大刀」圆心旋斩：以自身为圆心挥动大刀旋转一整圈（360°），覆盖周围所有怪物！
+          const radPx = Math.max(cs * 1.1, (st.radius || 1.8) * cs * 0.92);
+          const startAng = (st.angle || 0) - Math.PI * 0.35;
+          const spinProg = Math.min(1, p * 1.18);
+          const curAng = startAng + Math.PI * 2 * spinProg;
+          const trailStart = Math.max(startAng, curAng - Math.PI * 1.45);
+
+          // 旋风满圈半透明绯红刀气底环
+          ctx.beginPath();
+          ctx.arc(ox, oy, radPx * 0.88, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(231, 76, 60, 0.24)';
+          ctx.globalAlpha = (1 - p) * 0.9;
+          ctx.lineWidth = cs * 0.24;
+          ctx.stroke();
+
+          // 高速旋转的赤金弧形刀罡
+          ctx.beginPath();
+          ctx.arc(ox, oy, radPx * 0.92, trailStart, curAng);
+          ctx.strokeStyle = st.color || '#e74c3c';
+          ctx.globalAlpha = (1 - p) * 0.85;
+          ctx.lineWidth = cs * 0.20;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // 锋利寒光白刃外圈
+          ctx.beginPath();
+          ctx.arc(ox, oy, radPx * 0.96, Math.max(trailStart, curAng - Math.PI * 0.85), curAng);
+          ctx.strokeStyle = '#fff9e6';
+          ctx.globalAlpha = (1 - p) * 0.95;
+          ctx.lineWidth = 3.0;
+          ctx.stroke();
+
+          // 绕圆心360度挥舞的实体大刀刀身
+          ctx.translate(ox, oy);
+          ctx.rotate(curAng);
+          ctx.globalAlpha = Math.min(1, (1 - p) * 1.55);
+          ctx.fillStyle = '#8e3b1b';
+          ctx.fillRect(2, -2.2, 9, 4.4);
+          ctx.beginPath();
+          ctx.moveTo(11, -3);
+          ctx.lineTo(radPx * 0.94, -6.5);
+          ctx.quadraticCurveTo(radPx + 6, 1.5, radPx * 0.90, 6.5);
+          ctx.lineTo(11, 3);
+          ctx.closePath();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#c0392b';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else if (st.kind === 'blade_cleave') {
           // 从「刃」字向外挥出一柄寒光长刀 + 月牙刀芒直劈目标！
           const distPx = Math.max(cs * 0.75, Math.hypot(tx - ox, ty - oy));
           const sweepStart = (st.angle || 0) - 1.15;
@@ -1799,12 +1852,12 @@
         const breath = 1 + Math.sin(phase) * 0.03;
 
         // Jade/Gold rimmed waiting Beast character tile
-        fillRoundRect(ctx, x, y + 2, sz, sz - 1, 8, hasGold ? '#6e4b0e' : '#43205b');
+        fillRoundRect(ctx, x, y + 2, sz, sz - 1, 8, hasGold ? '#c79b4b' : '#a884c2');
         const faceGrad = ctx.createLinearGradient(x, y, x, y + sz - 3);
-        faceGrad.addColorStop(0, '#fdf6e4');
-        faceGrad.addColorStop(1, hasGold ? '#f5dca4' : '#e8d4f6');
+        faceGrad.addColorStop(0, '#ffffff');
+        faceGrad.addColorStop(1, hasGold ? '#f9e7ba' : '#efe0fa');
         fillRoundRect(ctx, x, y, sz, sz - 3, 8, faceGrad);
-        strokeRoundRect(ctx, x, y, sz, sz - 3, 8, hasGold ? '#f39c12' : '#9b59b6', 1.8);
+        strokeRoundRect(ctx, x, y, sz, sz - 3, 8, hasGold ? '#e09119' : '#9b59b6', 1.6);
 
         // 轻微呼吸起伏的睡眠文字
         ctx.save();
@@ -1836,10 +1889,10 @@
           ctx.font = 'bold ' + Math.round(8 + cyc * 5) + 'px ' + FONT_UI;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.strokeStyle = 'rgba(20, 24, 34, 0.85)';
-          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = 2.8;
           ctx.strokeText(zLetters[zi], zx, zy);
-          ctx.fillStyle = '#74b9ff';
+          ctx.fillStyle = '#2980b9';
           ctx.fillText(zLetters[zi], zx, zy);
           ctx.restore();
         }
@@ -1847,19 +1900,19 @@
       }
 
       if (u.type === 'tool') {
-        fillRoundRect(ctx, x, y + 2, sz, sz - 1, 8, '#2c3e50');
-        fillRoundRect(ctx, x, y, sz, sz - 3, 8, '#d6e4f0');
-        strokeRoundRect(ctx, x, y, sz, sz - 3, 8, '#576574', 1.5);
+        fillRoundRect(ctx, x, y + 2, sz, sz - 1, 8, '#95a5a6');
+        fillRoundRect(ctx, x, y, sz, sz - 3, 8, '#eef4f8');
+        strokeRoundRect(ctx, x, y, sz, sz - 3, 8, '#7f8c8d', 1.4);
         this._drawUnitIcon(ctx, 'chisel', x + sz * 0.5, y + sz * 0.48, sz * 0.34);
         return;
       }
 
       const def = SHZ.BASE_UNITS[u.unitId];
-      // 图标攻击塔底座（深色立体托底 + 清爽浅底圆章，一眼与汉字合成牌区分开！）
-      fillRoundRect(ctx, x, y + 2.5, sz, sz - 1.5, 8, '#182c25');
+      // 图标攻击塔底座（青瓷立体托底 + 白瓷牌面，一眼与汉字合成牌区分开！）
+      fillRoundRect(ctx, x, y + 2.5, sz, sz - 1.5, 8, '#9fb8ad');
       const faceGrad = ctx.createLinearGradient(x, y, x, y + sz - 3);
-      faceGrad.addColorStop(0, '#f4f7f6');
-      faceGrad.addColorStop(1, '#dce4e2');
+      faceGrad.addColorStop(0, '#ffffff');
+      faceGrad.addColorStop(1, '#eaf1ee');
       fillRoundRect(ctx, x, y, sz, sz - 3, 8, faceGrad);
 
       const canMerge = activeCard && (
@@ -1875,7 +1928,7 @@
         sz,
         sz - 3,
         8,
-        canMerge ? '#2ecc71' : (isRangedTarget ? '#f39c12' : 'rgba(90, 72, 48, 0.45)'),
+        canMerge ? '#27ae60' : (isRangedTarget ? '#e67e22' : 'rgba(140, 158, 148, 0.65)'),
         canMerge || isRangedTarget ? 2.4 : 1.2
       );
 
@@ -1922,18 +1975,18 @@
       const isGold = def.rarity === 'gold';
 
       // Base plaque shadow
-      fillRoundRect(ctx, x, y + 3, w, h - 1, 10, isGold ? '#3d2502' : '#261136');
+      fillRoundRect(ctx, x, y + 3, w, h - 1, 10, isGold ? '#c9933b' : '#9c72bd');
 
       // Rich gradient plaque body
       const grad = ctx.createLinearGradient(x, y, x + w, y + h);
       if (isGold) {
-        grad.addColorStop(0, '#5e3406');
-        grad.addColorStop(0.5, '#874c0c');
-        grad.addColorStop(1, '#4c2805');
+        grad.addColorStop(0, '#fffdf5');
+        grad.addColorStop(0.52, '#fdefc5');
+        grad.addColorStop(1, '#f7dc97');
       } else {
-        grad.addColorStop(0, '#3a1c54');
-        grad.addColorStop(0.5, '#5b2c7d');
-        grad.addColorStop(1, '#2f1545');
+        grad.addColorStop(0, '#fdfaff');
+        grad.addColorStop(0.52, '#f4e6fc');
+        grad.addColorStop(1, '#e7cef7');
       }
       fillRoundRect(ctx, x, y, w, h - 2, 10, grad);
 
@@ -1948,15 +2001,15 @@
         w,
         h - 2,
         10,
-        canInfuse ? '#2ecc71' : (isRangedTarget ? '#00cec9' : (isGold ? '#f1c40f' : '#d2b4de')),
+        canInfuse ? '#27ae60' : (isRangedTarget ? '#00a8a3' : (isGold ? '#da8c15' : '#8e44ad')),
         canInfuse || isRangedTarget ? 2.6 : 1.8
       );
 
       // Inner ornamental frame
-      strokeRoundRect(ctx, x + 3, y + 3, w - 6, h - 8, 7, 'rgba(255,255,255,0.16)', 1);
+      strokeRoundRect(ctx, x + 3, y + 3, w - 6, h - 8, 7, isGold ? 'rgba(218,140,21,0.28)' : 'rgba(142,68,173,0.24)', 1);
 
       // Top Left Level badge + Top Right Skill pips
-      ctx.fillStyle = isGold ? '#ffeaa7' : '#ebdef0';
+      ctx.fillStyle = isGold ? '#9c5206' : '#5e2882';
       ctx.font = 'bold ' + Math.max(9, Math.floor(h * 0.22)) + 'px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
@@ -1967,7 +2020,7 @@
       const skillEvery = Math.max(2, def.skillEvery - (bUnit.divineWeapon ? 1 : 0));
       const pips = '●'.repeat(Math.min(skillEvery, bUnit.atkCount)) + '○'.repeat(Math.max(0, skillEvery - bUnit.atkCount));
       ctx.textAlign = 'right';
-      ctx.fillStyle = def.accent;
+      ctx.fillStyle = isGold ? '#c96f12' : '#7d3c98';
       ctx.font = '9px ' + FONT_UI;
       ctx.fillText(pips, x + w - 6, y + 4);
 
@@ -1980,9 +2033,9 @@
         ctx.scale(pulse, pulse);
         ctx.translate(-(x + w * 0.5), -midY);
       }
-      ctx.fillStyle = isGold ? '#fff6d6' : '#fbf4ff';
-      ctx.shadowColor = 'rgba(0,0,0,0.65)';
-      ctx.shadowBlur = 3;
+      ctx.fillStyle = isGold ? '#7d3c04' : '#4a1c6b';
+      ctx.shadowColor = 'rgba(255,255,255,0.75)';
+      ctx.shadowBlur = 2;
       ctx.font = 'bold ' + Math.floor(h * 0.50) + 'px ' + FONT_SERIF;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1995,9 +2048,9 @@
       const barX = x + 8;
       const barY = y + h - 7;
       const barW = w - 16;
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillStyle = isGold ? 'rgba(180, 120, 20, 0.22)' : 'rgba(125, 60, 152, 0.20)';
       ctx.fillRect(barX, barY, barW, 3);
-      ctx.fillStyle = isGold ? '#f1c40f' : '#bb8fce';
+      ctx.fillStyle = isGold ? '#e08e14' : '#8e44ad';
       ctx.fillRect(barX, barY, barW * xpRatio, 3);
 
       // 双兽争锋 badge
@@ -2016,7 +2069,7 @@
         ctx.font = 'bold 10px ' + FONT_UI;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('吞字Lv+2', x + w * 0.5, y + h * 0.5);
+        ctx.fillText('吞字Lv+1', x + w * 0.5, y + h * 0.5);
       }
 
       if (bUnit.freezeTimer > 0) {
@@ -2095,7 +2148,7 @@
         const rect = { x: sx, y: sy, w: slotW, h: slotH };
         this.hitZones.bench.push(rect);
 
-        fillRoundRect(ctx, sx, sy, slotW, slotH, 9, holdingBoardUnit ? 'rgba(0, 206, 201, 0.10)' : 'rgba(255,255,255,0.045)');
+        fillRoundRect(ctx, sx, sy, slotW, slotH, 9, holdingBoardUnit ? 'rgba(46, 204, 113, 0.16)' : 'rgba(255,255,255,0.82)');
         strokeRoundRect(
           ctx,
           sx,
@@ -2103,13 +2156,13 @@
           slotW,
           slotH,
           9,
-          holdingBoardUnit ? 'rgba(0, 206, 201, 0.55)' : 'rgba(255,255,255,0.12)',
+          holdingBoardUnit ? '#27ae60' : 'rgba(196,180,148,0.55)',
           holdingBoardUnit ? 1.5 : 1
         );
 
         const card = sim.bench[i];
         if (!card) {
-          ctx.fillStyle = holdingBoardUnit ? '#81ecec' : 'rgba(255,255,255,0.16)';
+          ctx.fillStyle = holdingBoardUnit ? '#1e8449' : '#a3ada8';
           ctx.font = '10px ' + FONT_UI;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -2132,14 +2185,14 @@
       const rRect = { x: rx, y: ry, w: recycleW, h: slotH };
       this.hitZones.recycle = rRect;
       const holdingSomething = Boolean((state.drag && state.drag.moved) || state.selected);
-      fillRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? 'rgba(230, 126, 34, 0.28)' : 'rgba(255,255,255,0.06)');
-      strokeRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? '#f39c12' : 'rgba(255,255,255,0.16)', holdingSomething ? 2 : 1);
-      ctx.fillStyle = holdingSomething ? '#ffeaa7' : '#bdc3c7';
+      fillRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? '#fff2db' : 'rgba(255,255,255,0.82)');
+      strokeRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? '#e67e22' : 'rgba(196,180,148,0.55)', holdingSomething ? 2 : 1);
+      ctx.fillStyle = holdingSomething ? '#c05608' : '#4a5651';
       ctx.font = 'bold 12px ' + FONT_UI;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('💰卖掉', rx + recycleW * 0.5, ry + slotH * 0.38);
-      ctx.fillStyle = '#95a5a6';
+      ctx.fillStyle = '#838f8a';
       ctx.font = '10px ' + FONT_UI;
       ctx.fillText('拖入换钱', rx + recycleW * 0.5, ry + slotH * 0.72);
 
@@ -2166,11 +2219,11 @@
         actRect.w,
         actRect.h,
         10,
-        targetingActive ? 'rgba(0, 206, 201, 0.30)' : (ready ? 'rgba(142, 68, 173, 0.36)' : 'rgba(255,255,255,0.06)')
+        targetingActive ? '#e0f7f6' : (ready ? '#8e44ad' : 'rgba(255,255,255,0.82)')
       );
       if (!ready && sim.talismanMaxCd > 0) {
         const prog = 1 - sim.talismanCd / sim.talismanMaxCd;
-        fillRoundRect(ctx, actRect.x, actRect.y, actRect.w * prog, actRect.h, 10, 'rgba(155, 89, 182, 0.18)');
+        fillRoundRect(ctx, actRect.x, actRect.y, actRect.w * prog, actRect.h, 10, 'rgba(155, 89, 182, 0.16)');
       }
       strokeRoundRect(
         ctx,
@@ -2179,14 +2232,14 @@
         actRect.w,
         actRect.h,
         10,
-        targetingActive ? '#00cec9' : (ready ? '#d2b4de' : 'rgba(255,255,255,0.15)'),
-        ready ? 1.8 : 1
+        targetingActive ? '#00a8a3' : (ready ? '#732d91' : 'rgba(196,180,148,0.55)'),
+        ready ? 1.5 : 1
       );
-      ctx.fillStyle = ready ? '#fff' : '#b2bec3';
+      ctx.fillStyle = targetingActive ? '#006b68' : (ready ? '#ffffff' : '#58645f');
       ctx.font = 'bold 12.5px ' + FONT_UI;
       ctx.textAlign = 'center';
       ctx.fillText('⚡ ' + (tal ? tal.name : '主动技能'), actRect.x + actRect.w * 0.5, actRect.y + actRect.h * 0.37, actRect.w - 10);
-      ctx.fillStyle = targetingActive ? '#81ecec' : (ready ? '#f9e79f' : '#95a5a6');
+      ctx.fillStyle = targetingActive ? '#008783' : (ready ? '#f7e6ff' : '#85918c');
       ctx.font = '10.5px ' + FONT_UI;
       ctx.fillText(
         targetingActive ? '再点自动释放' : (ready ? '点击释放技能' : ('冷却 ' + sim.talismanCd.toFixed(1) + 's')),
@@ -2196,12 +2249,12 @@
 
       // Passive Talisman Badge
       const pas = sim.passiveTalisman;
-      fillRoundRect(ctx, pasRect.x, pasRect.y, pasRect.w, pasRect.h, 10, 'rgba(39, 174, 96, 0.14)');
-      strokeRoundRect(ctx, pasRect.x, pasRect.y, pasRect.w, pasRect.h, 10, 'rgba(130, 224, 170, 0.35)', 1);
-      ctx.fillStyle = '#abebc6';
+      fillRoundRect(ctx, pasRect.x, pasRect.y, pasRect.w, pasRect.h, 10, '#e8f5ee');
+      strokeRoundRect(ctx, pasRect.x, pasRect.y, pasRect.w, pasRect.h, 10, '#b7decb', 1);
+      ctx.fillStyle = '#1b684e';
       ctx.font = 'bold 11px ' + FONT_UI;
       ctx.fillText(pas ? pas.name : '被动', pasRect.x + pasRect.w * 0.5, pasRect.y + pasRect.h * 0.38, pasRect.w - 8);
-      ctx.fillStyle = '#82e0aa';
+      ctx.fillStyle = '#3a876c';
       ctx.font = '9.5px ' + FONT_UI;
       ctx.fillText('被动加成ⓘ', pasRect.x + pasRect.w * 0.5, pasRect.y + pasRect.h * 0.72);
 
@@ -2213,19 +2266,19 @@
 
       const sumGrad = ctx.createLinearGradient(sumRect.x, sumRect.y, sumRect.x, sumRect.y + sumRect.h);
       if (canSummon) {
-        sumGrad.addColorStop(0, '#f39c12');
-        sumGrad.addColorStop(1, '#d35400');
+        sumGrad.addColorStop(0, '#ea9d2d');
+        sumGrad.addColorStop(1, '#d46f20');
       } else {
-        sumGrad.addColorStop(0, '#34495e');
-        sumGrad.addColorStop(1, '#2c3e50');
+        sumGrad.addColorStop(0, '#e7ece9');
+        sumGrad.addColorStop(1, '#dce3df');
       }
       fillRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumRect.h, 10, sumGrad);
-      strokeRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumRect.h, 10, canSummon ? '#ffeaa7' : 'rgba(255,255,255,0.16)', canSummon ? 1.8 : 1);
+      strokeRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumRect.h, 10, canSummon ? '#c96516' : '#c6d0cb', canSummon ? 1.4 : 1);
 
-      ctx.fillStyle = canSummon ? '#ffffff' : '#95a5a6';
+      ctx.fillStyle = canSummon ? '#ffffff' : '#6c7873';
       ctx.font = 'bold 13.5px ' + FONT_UI;
       ctx.fillText('🎲 抽卡', sumRect.x + sumRect.w * 0.5, sumRect.y + sumRect.h * 0.37);
-      ctx.fillStyle = canSummon ? '#fff6d6' : '#7f8c8d';
+      ctx.fillStyle = canSummon ? '#fff6d6' : '#85918c';
       ctx.font = '600 10.5px ' + FONT_UI;
       const subText = emptySlots === 0 ? ('已满 · 下轮' + fullCost + '金币') : ('花 ' + actualCost + ' 金币 · 补 ' + emptySlots + ' 张');
       ctx.fillText(subText, sumRect.x + sumRect.w * 0.5, sumRect.y + sumRect.h * 0.73, sumRect.w - 8);
@@ -2235,18 +2288,18 @@
       if (card.kind === 'beast_whole') {
         const bDef = SHZ.BEAST_MAP[card.beastId];
         const isGold = !bDef || bDef.rarity === 'gold';
-        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, isGold ? '#5c3c06' : '#3a1a52');
+        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, isGold ? '#c9933b' : '#9c72bd');
         const g = ctx.createLinearGradient(x, y, x, y + h - 3);
-        g.addColorStop(0, isGold ? '#6e490d' : '#4a235a');
-        g.addColorStop(1, isGold ? '#3e2706' : '#2c1338');
+        g.addColorStop(0, isGold ? '#fffcf2' : '#fcf8ff');
+        g.addColorStop(1, isGold ? '#f8dc94' : '#e8cef8');
         fillRoundRect(ctx, x, y, w, h - 3, 7, g);
-        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00cec9' : (isGold ? '#ffd700' : '#d2b4de'), isSelected ? 2.4 : 1.8);
-        ctx.fillStyle = '#fff5d6';
+        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : (isGold ? '#da8c15' : '#8e44ad'), isSelected ? 2.4 : 1.6);
+        ctx.fillStyle = isGold ? '#7d3c04' : '#4a1c6b';
         ctx.font = 'bold ' + Math.floor(Math.min(w * 0.44, h * 0.36)) + 'px ' + FONT_SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(bDef ? bDef.name : (card.char || '神兽'), x + w * 0.5, y + h * 0.40, w - 4);
-        ctx.fillStyle = '#f9e79f';
+        ctx.fillStyle = isGold ? '#a65a08' : '#6e348c';
         ctx.font = 'bold 9.5px ' + FONT_UI;
         ctx.fillText('Lv.' + (card.level || 1) + ' 占两格', x + w * 0.5, y + h * 0.78, w - 4);
         return;
@@ -2260,12 +2313,12 @@
         const hasRight = matchBeasts.some((b) => b.chars[1] === card.char);
         const posHint = (hasLeft && !hasRight) ? '左' : ((!hasLeft && hasRight) ? '右' : '');
 
-        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, isGold ? '#5c3c06' : '#3a1a52');
+        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, isGold ? '#c99748' : '#a884c2');
         const g = ctx.createLinearGradient(x, y, x, y + h - 3);
-        g.addColorStop(0, '#fff9eb');
-        g.addColorStop(1, isGold ? '#f6dc9f' : '#ead4f7');
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(1, isGold ? '#fae6b9' : '#efe0fa');
         fillRoundRect(ctx, x, y, w, h - 3, 7, g);
-        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00cec9' : (isGold ? '#f39c12' : '#9b59b6'), isSelected ? 2.4 : 1.6);
+        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : (isGold ? '#e09119' : '#9b59b6'), isSelected ? 2.4 : 1.5);
 
         ctx.fillStyle = isGold ? '#9c4100' : '#5b2c6f';
         ctx.font = 'bold ' + Math.floor(Math.min(w, h) * 0.50) + 'px ' + FONT_SERIF;
@@ -2287,9 +2340,9 @@
       }
 
       if (card.kind === 'tool') {
-        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, '#2c3e50');
-        fillRoundRect(ctx, x, y, w, h - 3, 7, '#d6e4f0');
-        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00cec9' : '#576574', isSelected ? 2.4 : 1.5);
+        fillRoundRect(ctx, x, y + 2, w, h - 1, 7, '#95a5a6');
+        fillRoundRect(ctx, x, y, w, h - 3, 7, '#eef4f8');
+        strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : '#7f8c8d', isSelected ? 2.4 : 1.4);
         this._drawUnitIcon(ctx, 'chisel', x + w * 0.5, y + h * 0.40, Math.min(w, h) * 0.27);
         ctx.fillStyle = '#2c3e50';
         ctx.font = 'bold 9.5px ' + FONT_UI;
@@ -2300,12 +2353,12 @@
       }
 
       const def = SHZ.BASE_UNITS[card.unitId];
-      fillRoundRect(ctx, x, y + 2, w, h - 1, 7, '#182c25');
+      fillRoundRect(ctx, x, y + 2, w, h - 1, 7, '#9fb8ad');
       const g = ctx.createLinearGradient(x, y, x, y + h - 3);
-      g.addColorStop(0, '#f5f8f7');
-      g.addColorStop(1, '#dce5e2');
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(1, '#eaf1ee');
       fillRoundRect(ctx, x, y, w, h - 3, 7, g);
-      strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00cec9' : 'rgba(90,72,48,0.45)', isSelected ? 2.4 : 1.2);
+      strokeRoundRect(ctx, x, y, w, h - 3, 7, isSelected ? '#00a8a3' : 'rgba(140,158,148,0.65)', isSelected ? 2.4 : 1.2);
 
       const star = card.star || 1;
       if (star > 1) {
@@ -2367,9 +2420,9 @@
           } else {
             infoTxt = '【' + master.char + '】按左→右阅读顺序放齐两个字唤醒神兽（单放时打瞌睡zZZ）';
           }
-          fillRoundRect(ctx, g.x + 6, g.y + 4, g.w - 12, 22, 6, 'rgba(15, 22, 32, 0.88)');
-          strokeRoundRect(ctx, g.x + 6, g.y + 4, g.w - 12, 22, 6, 'rgba(0, 206, 201, 0.55)', 1);
-          ctx.fillStyle = '#e8f8f5';
+          fillRoundRect(ctx, g.x + 6, g.y + 4, g.w - 12, 22, 6, 'rgba(255, 253, 248, 0.94)');
+          strokeRoundRect(ctx, g.x + 6, g.y + 4, g.w - 12, 22, 6, '#00a8a3', 1.2);
+          ctx.fillStyle = '#1f2b27';
           ctx.font = '11px ' + FONT_UI;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -2459,16 +2512,16 @@
 
         // Draw floating ghost tile
         ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowColor = 'rgba(36, 44, 40, 0.25)';
         ctx.shadowBlur = 12;
         const gw = isBeastWide ? cs * 1.9 : cs * 0.96;
         const gh = cs * 0.96;
-        fillRoundRect(ctx, gx - gw * 0.5, gy - gh * 0.5, gw, gh, 9, isBeastWide ? '#6e4b0e' : '#faf4e6');
-        strokeRoundRect(ctx, gx - gw * 0.5, gy - gh * 0.5, gw, gh, 9, '#f1c40f', 2.2);
+        fillRoundRect(ctx, gx - gw * 0.5, gy - gh * 0.5, gw, gh, 9, isBeastWide ? '#fff5dc' : '#ffffff');
+        strokeRoundRect(ctx, gx - gw * 0.5, gy - gh * 0.5, gw, gh, 9, '#e09119', 2.2);
         if (ghostIconId) {
           this._drawUnitIcon(ctx, ghostIconId, gx, gy, cs * 0.32);
         } else {
-          ctx.fillStyle = isBeastWide ? '#fff5d6' : '#5b2c6f';
+          ctx.fillStyle = isBeastWide ? '#7d3c04' : '#5b2c6f';
           ctx.font = 'bold ' + Math.floor(cs * 0.48) + 'px ' + FONT_SERIF;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -2483,6 +2536,7 @@
       if (state.oppEmote && state.oppEmote.ttl > 0) {
         const og = this.layout.oppGrid;
         fillRoundRect(ctx, og.x + 12, og.y + 8, 132, 28, 14, 'rgba(255, 255, 255, 0.94)');
+        strokeRoundRect(ctx, og.x + 12, og.y + 8, 132, 28, 14, 'rgba(196, 180, 148, 0.65)', 1);
         ctx.fillStyle = '#2d3436';
         ctx.font = 'bold 12px ' + FONT_UI;
         ctx.textAlign = 'center';
@@ -2492,6 +2546,7 @@
       if (state.selfEmote && state.selfEmote.ttl > 0) {
         const sg = this.layout.selfGrid;
         fillRoundRect(ctx, sg.x + sg.w - 144, sg.y + 8, 132, 28, 14, 'rgba(255, 255, 255, 0.94)');
+        strokeRoundRect(ctx, sg.x + sg.w - 144, sg.y + 8, 132, 28, 14, 'rgba(196, 180, 148, 0.65)', 1);
         ctx.fillStyle = '#2d3436';
         ctx.font = 'bold 12px ' + FONT_UI;
         ctx.textAlign = 'center';
@@ -2502,9 +2557,9 @@
         const tw = Math.min(W - 32, Math.max(180, state.toast.text.length * 14 + 28));
         const tx = (W - tw) * 0.5;
         const ty = this.layout.centerBar.y - 34;
-        fillRoundRect(ctx, tx, ty, tw, 28, 14, 'rgba(15, 20, 28, 0.92)');
-        strokeRoundRect(ctx, tx, ty, tw, 28, 14, 'rgba(241, 196, 15, 0.65)', 1.2);
-        ctx.fillStyle = '#ffeaa7';
+        fillRoundRect(ctx, tx, ty, tw, 28, 14, 'rgba(255, 253, 248, 0.96)');
+        strokeRoundRect(ctx, tx, ty, tw, 28, 14, '#e09119', 1.3);
+        ctx.fillStyle = '#8a4806';
         ctx.font = '600 12px ' + FONT_UI;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -2541,9 +2596,9 @@
         ctx.save();
         ctx.beginPath();
         ctx.arc(rc.cx, rc.cy, rc.r, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 234, 167, 0.08)';
+        ctx.fillStyle = 'rgba(46, 168, 120, 0.09)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 234, 167, 0.65)';
+        ctx.strokeStyle = 'rgba(30, 132, 73, 0.65)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 4]);
         ctx.stroke();
@@ -2579,13 +2634,13 @@
         : Math.min(H - cardH - 10, ay + 24);
       cardY = Math.round(cardY);
 
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-      ctx.shadowBlur = 16;
-      ctx.shadowOffsetY = 4;
-      fillRoundRect(ctx, cardX, cardY, cardW, cardH, 10, 'rgba(13, 18, 27, 0.96)');
+      ctx.shadowColor = 'rgba(36, 44, 40, 0.20)';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 6;
+      fillRoundRect(ctx, cardX, cardY, cardW, cardH, 12, 'rgba(255, 253, 248, 0.98)');
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
-      strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 10, info.badgeColor || '#f1c40f', 1.6);
+      strokeRoundRect(ctx, cardX, cardY, cardW, cardH, 12, info.badgeColor || '#c96f18', 1.5);
 
       // 标题 + 右上角定位标签
       let curY = cardY + 10;
@@ -2594,15 +2649,15 @@
         ctx.font = 'bold 10px ' + FONT_UI;
         badgeW = Math.ceil(ctx.measureText(info.badge).width) + 14;
         const bx = cardX + cardW - padX - badgeW;
-        fillRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, 'rgba(255, 255, 255, 0.10)');
-        strokeRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, info.badgeColor || '#ffeaa7', 1);
-        ctx.fillStyle = info.badgeColor || '#ffeaa7';
+        fillRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, '#f7f2e7');
+        strokeRoundRect(ctx, bx, curY + 1, badgeW, 18, 9, info.badgeColor || '#c96f18', 1);
+        ctx.fillStyle = info.badgeColor || '#c96f18';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(info.badge, bx + badgeW * 0.5, curY + 10);
       }
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#222b28';
       ctx.font = 'bold 13px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
@@ -2611,9 +2666,9 @@
 
       // 核心数值高亮条
       if (statLines.length > 0) {
-        fillRoundRect(ctx, cardX + padX, curY, innerW, statsH, 6, 'rgba(255, 234, 167, 0.09)');
-        strokeRoundRect(ctx, cardX + padX, curY, innerW, statsH, 6, 'rgba(255, 234, 167, 0.24)', 1);
-        ctx.fillStyle = '#ffeaa7';
+        fillRoundRect(ctx, cardX + padX, curY, innerW, statsH, 7, '#fdf5e3');
+        strokeRoundRect(ctx, cardX + padX, curY, innerW, statsH, 7, '#ebd39e', 1);
+        ctx.fillStyle = '#9a5206';
         ctx.font = 'bold 11.5px ' + FONT_UI;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
@@ -2624,7 +2679,7 @@
       }
 
       // 通俗说明正文
-      ctx.fillStyle = '#e8f4f8';
+      ctx.fillStyle = '#3e4a45';
       ctx.font = '11.5px ' + FONT_UI;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
@@ -2634,7 +2689,7 @@
       curY += bodyH;
 
       if (info.pinned) {
-        ctx.fillStyle = '#95a5a6';
+        ctx.fillStyle = '#8b9590';
         ctx.font = '10px ' + FONT_UI;
         ctx.textAlign = 'right';
         ctx.textBaseline = 'bottom';

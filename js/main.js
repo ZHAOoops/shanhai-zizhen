@@ -36,7 +36,7 @@
       this.lobbyOpts = {
         mapIndex: -1, // -1 = random
         modifierId: 'random',
-        endless: false,
+        endless: true,
         aiDiff: 'normal'
       };
 
@@ -99,7 +99,7 @@
         for (const m of SHZ.MODIFIERS) {
           const opt = document.createElement('option');
           opt.value = m.id;
-          opt.textContent = m.name + '（' + m.tag + '）';
+          opt.textContent = m.name;
           modSel.appendChild(opt);
         }
       }
@@ -147,6 +147,15 @@
         this._populateGuideModal(this.setup);
         $('modalGuide').classList.remove('hidden');
       });
+
+      if ($('btnOpenGuideDraft')) {
+        $('btnOpenGuideDraft').addEventListener('click', () => {
+          SHZ.sfx.unlock();
+          SHZ.sfx.clack();
+          this._populateGuideModal(this.setup);
+          $('modalGuide').classList.remove('hidden');
+        });
+      }
 
       $('btnCloseGuide').addEventListener('click', () => {
         $('modalGuide').classList.add('hidden');
@@ -202,7 +211,7 @@
 
       this.lobbyOpts.mapIndex = mapVal === 'random' ? -1 : parseInt(mapVal, 10);
       this.lobbyOpts.modifierId = modVal || 'random';
-      this.lobbyOpts.endless = modeVal === 'endless';
+      this.lobbyOpts.endless = modeVal ? (modeVal !== 'standard') : true;
       this.lobbyOpts.aiDiff = aiVal || 'normal';
     }
 
@@ -402,7 +411,7 @@
           locked: true
         };
         const statusEl = document.getElementById('draftPeerStatus');
-        if (statusEl) statusEl.textContent = '🟢 好友已选好技能，等待开战！';
+        if (statusEl) statusEl.textContent = '好友已就绪';
         this._checkBothDraftsReady();
         return;
       }
@@ -461,15 +470,15 @@
       const linkBox = document.getElementById('waitInviteUrl');
       if (codeEl) codeEl.textContent = this.roomCode || '----';
       if (titleEl) {
-        titleEl.textContent = this.role === 'host' ? '好友房间已创建' : ('正在加入房间 ' + this.roomCode);
+        titleEl.textContent = this.role === 'host' ? '房间号' : ('加入房间 ' + this.roomCode);
       }
       if (statusEl) {
         if (this.netState === 'connected') {
           statusEl.textContent = this.role === 'host'
-            ? ('🟢 已连上免服通道（' + this.netDetail + '）· 发链接给好友点开即进')
-            : ('🟢 已连上免服通道（' + this.netDetail + '）· 正在与房主握手…');
+            ? '通道已就绪 · 发送链接给好友即可开局'
+            : '通道已连接 · 正在同步房间…';
         } else {
-          statusEl.textContent = '🟡 ' + (this.netDetail || '正在连接联机信令通道…');
+          statusEl.textContent = this.netDetail || '正在连接房间…';
         }
       }
       if (linkBox) {
@@ -573,18 +582,10 @@
 
     _renderDraftModal() {
       const s = this.setup;
-      document.getElementById('draftMapName').textContent = s.map.name + ' · ' + (s.endless ? '无尽模式' : '标准16波');
-      document.getElementById('draftModBadge').textContent = '【本局效果 · ' + s.modifier.name + '】' + s.modifier.desc;
-
-      // Render 6-Beast Roster chips so players know every pair in this match!
-      const rosterBox = document.getElementById('draftRosterList');
-      rosterBox.innerHTML = '';
-      for (const b of s.roster) {
-        const chip = document.createElement('span');
-        chip.className = 'roster-chip ' + (b.rarity === 'gold' ? 'gold' : 'purple');
-        chip.textContent = '左「' + b.chars[0] + '」+右「' + b.chars[1] + '」→ ' + b.name;
-        rosterBox.appendChild(chip);
-      }
+      document.getElementById('draftMapName').textContent = s.map.name + (s.endless ? ' · 无尽' : ' · 16波');
+      document.getElementById('draftModBadge').innerHTML =
+        '<span class="mod-pill-tag">词条</span><strong>' + s.modifier.name + '</strong>' +
+        '<span class="mod-pill-desc">' + (s.modifier.shortDesc || s.modifier.desc) + '</span>';
 
       const renderCards = (containerId, pool, groupKey) => {
         const box = document.getElementById(containerId);
@@ -593,9 +594,10 @@
           const div = document.createElement('div');
           div.className = 'draft-card' + (this.myPick[groupKey] === item.id ? ' selected' : '');
           div.innerHTML =
-            '<div class="dc-head"><span class="dc-icon">' + item.icon + '</span><strong>' + item.name + '</strong>' +
-            (item.cd ? '<span class="dc-cd">' + item.cd + 's</span>' : '') +
-            '</div><div class="dc-desc">' + item.desc + '</div>';
+            '<div class="dc-icon">' + item.icon + '</div>' +
+            '<div class="dc-name">' + item.name + '</div>' +
+            '<div class="dc-desc">' + (item.shortDesc || item.desc) + '</div>' +
+            (item.cd ? '<div class="dc-cd">' + item.cd + 's</div>' : '');
           div.addEventListener('click', () => {
             if (this.myPick.locked) return;
             SHZ.sfx.clack();
@@ -612,12 +614,12 @@
 
       const lockBtn = document.getElementById('btnLockDraft');
       lockBtn.disabled = false;
-      lockBtn.textContent = '⚔ 选好技能 · 开始对战';
+      lockBtn.textContent = '开始对战';
 
       const peerSt = document.getElementById('draftPeerStatus');
       peerSt.textContent = this.mode === 'ai'
-        ? ('🤖 对手：' + this.aiLabel + ' 已就绪 · 不限时慢慢挑选')
-        : '⏳ 不限时自由查看，双方都点下方按钮后开始对战';
+        ? ''
+        : '双方确认后自动开局';
     }
 
     _lockMyDraft() {
@@ -626,7 +628,7 @@
       const lockBtn = document.getElementById('btnLockDraft');
       if (lockBtn) {
         lockBtn.disabled = true;
-        lockBtn.textContent = '✅ 已锁定，等待对手…';
+        lockBtn.textContent = '已就绪 · 等待好友…';
       }
       if (this.mode === 'pvp' && this.net) {
         const sendLock = () => {
@@ -766,7 +768,7 @@
       for (const ev of selfEvents) {
         if (ev.type === 'wave_start') {
           // 颠倒阴阳: Swap active talismans on wave 4, 8, 12!
-          if (this.setup.modifier.id === 'diandao_yinyang' && (ev.wave === 4 || ev.wave === 8 || ev.wave === 12)) {
+          if (this.setup.modifier.id === 'diandao_yinyang' && ev.wave > 0 && ev.wave % 4 === 0) {
             this._performYinYangTalismanSwap();
           }
         } else if (ev.type === 'defeat') {
@@ -1409,7 +1411,7 @@
 
       let html = '<div class="guide-sec">' +
         '<h4>🎯 玩法快速说明</h4>' +
-        '<p>1. <strong>打怪掉金币，抽卡温和涨价</strong>：开局 20 金币，打死一只小怪掉 <strong>1 金币</strong>。抽满 5 张牌按 10→12→15→18→22→26→30… 温和变贵（记得摆「钱田」产钱！）。普通武器图标 1~6 星攻击约 <strong>10→100</strong>，相同同星拖一起升星。</p>' +
+        '<p>1. <strong>打怪掉金币，抽卡温和涨价</strong>：开局 20 金币，小怪掉 <strong>1 金币</strong>。抽满 5 张牌按 10→12→15→18→22→26→30… 温和递增（中后期记得摆「钱田」产钱）。普通图标 1~6 星攻击约 <strong>10→100</strong>（大刀圆心一圈群伤、长枪穿透、弓箭远射、兽爪减速），相同同星拖一起升星。</p>' +
         '<p>2. <strong>全卡池真随机抽卡</strong>：12 只神兽全部进池独立随机抽取（神兽单字 32%，略高于大刀/长枪/弓箭各 12%、兽爪/钱田各 11%、铲子 10%）。按<strong>左字在左、右字在右</strong>横放两格即合体 1×2 神兽（1~10 级满级攻击约 <strong>50→200</strong>）；单放汉字会<strong>打瞌睡冒 zZZ</strong>，同名散字喂给神兽<strong>升 1 级</strong>，凑不齐也可卖掉返 2 金币。</p>' +
         '<p>3. <strong>铲子挖岩石、场地抽卡区互换</strong>：深色凸起巨石不可放兵，抽到<strong>「铲子」</strong>拖过去即可挖成绿色空地（概率挖出金色<strong>★宝地</strong>，攻速+25%、升级经验+50%）。场上任何单位都能随时<strong>拖回下方抽卡区或与抽卡区卡牌互换</strong>。</p>' +
         '<p>4. <strong>悬停/长按看说明</strong>：电脑鼠标移到任意神兽/武器/宝地/怪物上（手机长按或点击宝地），即可弹出清晰的属性与用途说明卡。</p>' +

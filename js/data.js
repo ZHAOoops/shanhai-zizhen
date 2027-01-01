@@ -21,9 +21,9 @@
       id: 'longyuan',
       name: '东海水道',
       subtitle: '双湾夹击 · 好摆神兽',
-      roadColor: '#1f4e5f',
-      roadBorder: '#377d94',
-      groundColor: '#1a2430',
+      roadColor: '#9ed6e6',
+      roadBorder: '#5ca3b8',
+      groundColor: '#dfeee6',
       mobChars: ['虾', '蟹', '鲛', '螺'],
       path: [
         [0,0],[0,1],[0,2],[0,3],[0,4],
@@ -42,9 +42,9 @@
       id: 'buzhou',
       name: '盘山石道',
       subtitle: 'S型回环 · 火力集中',
-      roadColor: '#4a3728',
-      roadBorder: '#7c5d41',
-      groundColor: '#231f24',
+      roadColor: '#f0dab6',
+      roadBorder: '#c29963',
+      groundColor: '#e7edd8',
       mobChars: ['魅', '魍', '魉', '妖'],
       path: [
         [0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],
@@ -63,9 +63,9 @@
       id: 'youming',
       name: '九曲长桥',
       subtitle: '中路折返 · 多段集火',
-      roadColor: '#47212b',
-      roadBorder: '#82384a',
-      groundColor: '#1e1924',
+      roadColor: '#efd2da',
+      roadBorder: '#bc7f92',
+      groundColor: '#e6eaf4',
       mobChars: ['鬼', '卒', '怪', '魔'],
       path: [
         [0,0],[1,0],[2,0],
@@ -88,17 +88,17 @@
       id: 'blade',
       char: '刃',
       name: '大刀',
-      role: '挥刀高伤',
+      role: '圆心旋斩',
       color: '#c0392b',
       ink: '#8e1e14',
       atk: 12,
-      range: 1.75,
+      range: 1.80,
       interval: 0.74,
       pierce: 1,
-      aoe: 0,
+      aoe: 1.80,
       isRanged: false,
       stroke: 'slash',
-      desc: '挥出大刀劈砍怪物，单下伤害最高'
+      desc: '以自身为圆心挥刀转一圈，周围射程内的怪物全部受高额群伤'
     },
     spear: {
       id: 'spear',
@@ -418,6 +418,7 @@
       icon: '❄',
       cd: 22,
       target: 'enemy_unit',
+      shortDesc: '冰冻敌方单位 3.5秒',
       desc: '冻住对手1个单位3.5秒不让它攻击（可点选对手单位，或再点自动冻最强的）'
     },
     {
@@ -426,6 +427,7 @@
       icon: '📯',
       cd: 25,
       target: 'dual_choice',
+      shortDesc: '清怪守卫 + 派犀牛攻敌',
       desc: '自家终点放出守卫沿路清怪，同时往对手老家派一只厚血犀牛怪捣乱'
     },
     {
@@ -434,6 +436,7 @@
       icon: '🏹',
       cd: 20,
       target: 'self_ranged',
+      shortDesc: '远程射程翻倍 · 永+20%',
       desc: '让我方1个远程单位8秒内射程翻倍、攻速大涨，并永久+20%射程'
     },
     {
@@ -442,6 +445,7 @@
       icon: '💰',
       cd: 23,
       target: 'instant',
+      shortDesc: '立得12金币 + 送铲子',
       desc: '立刻获得 12 金币，如果抽卡区有空位再免费送你一把「铲子」挖空地'
     },
     {
@@ -450,6 +454,7 @@
       icon: '❤',
       cd: 32,
       target: 'instant',
+      shortDesc: '基地+1心 · 震退近门怪',
       desc: '给自家基地恢复 1 颗心（最高6颗），并把快进门的怪物往回震退'
     },
     {
@@ -458,6 +463,7 @@
       icon: '⚡',
       cd: 20,
       target: 'instant',
+      shortDesc: '全军攻速 +55% 持续6秒',
       desc: '我方场上所有单位在 6 秒内攻击速度暴涨 55%'
     }
   ];
@@ -468,36 +474,42 @@
       id: 'hetu_luoshu',
       name: '抽卡打折',
       icon: '🪙',
+      shortDesc: '抽卡8折 · 开局+4金币',
       desc: '每次抽卡固定打 8 折（越到后期省得越多），并且开局多送 4 金币'
     },
     {
       id: 'shanhai_scroll',
       name: '神兽快升',
       icon: '🐉',
+      shortDesc: '经验+50% · 升级成长高',
       desc: '所有神兽打怪升级速度加快 50%，每次升级加的攻击力更高'
     },
     {
       id: 'kaishan_axe',
       name: '免费开地',
       icon: '⛏',
+      shortDesc: '开局开2格 · 挖石返3金',
       desc: '开局自动帮你挖开 2 块岩石，之后每次用「铲子」挖开岩石还返 3 金币'
     },
     {
       id: 'xingtian_drum',
       name: '小兵强化',
       icon: '⚔',
+      shortDesc: '图标伤+30% · 升星狂暴',
       desc: '基础图标兵（大刀/长枪/弓箭/兽爪）伤害+30%，二合一升星后攻速狂暴 4 秒'
     },
     {
       id: 'jubao_basin',
       name: '种田暴富',
       icon: '🌾',
+      shortDesc: '产钱快35% · 每波奖5金',
       desc: '「钱田」产金币速度加快 35%，每清完一波怪再奖 5 金币'
     },
     {
       id: 'bixie_wood',
       name: '双层护盾',
       icon: '🛡',
+      shortDesc: '基地+1心 · 2次免伤盾',
       desc: '基地开局多 1 颗心（6颗），并且免伤震退护盾可以触发 2 次'
     }
   ];
@@ -508,49 +520,57 @@
       id: 'baishou_chaohuang',
       name: '神兽大爆发',
       tag: '爽局推荐',
+      shortDesc: '凑齐2神兽后单字率大增',
       desc: '当你场上拼出 2 只神兽后，后面随机抽到神兽汉字的概率大幅提高！'
     },
     {
       id: 'longmai_tongyuan',
       name: '龙与凶兽翻倍',
       tag: '双倍伤害',
+      shortDesc: '青龙/蛟龙/饕餮/年兽伤×2',
       desc: '带「龙」字的神兽（青龙/蛟龙）和饕餮、年兽，攻击力直接翻倍！'
     },
     {
       id: 'shuangshou_zhengfeng',
       name: '同名狂暴',
       tag: '针锋相对',
+      shortDesc: '双方同神兽在场伤害+65%',
       desc: '当你和对手场上同时拥有同一只神兽时，这只神兽攻击力+65%！'
     },
     {
       id: 'tiangong_zhuqi',
       name: '出生满配',
       tag: '开局强势',
+      shortDesc: '神兽自带伤+35%且大招更快',
       desc: '神兽一拼出来就自带强化武器：伤害+35%，放大招少打 1 下！'
     },
     {
       id: 'lingmai_fudi',
       name: '遍地金格',
       tag: '挖地惊喜',
+      shortDesc: '开局送宝地 · 挖石45%出金',
       desc: '开局送1块金色宝地，用铲子挖岩石有45%概率出金格（站上面经验+50%、攻速+25%）！'
     },
     {
       id: 'fatian_xiangdi',
       name: '大招连发',
       tag: '双重大招',
+      shortDesc: '金色神兽大招自动二连发',
       desc: '金色神兽每次放大招后，0.4秒后会自动再补发一次大招！'
     },
     {
       id: 'lingshu_liuzhuan',
       name: '技能快转',
       tag: '高频技能',
+      shortDesc: '主动冷却-25% · 开局+5金',
       desc: '双方主动技能冷却缩短 25%，并且开局每人多发 5 金币！'
     },
     {
       id: 'diandao_yinyang',
       name: '技能互换',
       tag: '欢乐整活',
-      desc: '每到第 4、8、12 波开始时，你和对手自动互换手里的主动技能！'
+      shortDesc: '每逢4的倍数波互换主动技',
+      desc: '每逢第 4、8、12、16… 波（每4波）开始时，你和对手自动互换手里的主动技能！'
     }
   ];
 

@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#141923" />
+  <meta name="theme-color" content="#f7f2e7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="山海字阵" />
   <meta name="author" content="ZHAOoops" />
-  <title>山海字阵 · 无广告双人公平汉字塔防</title>
+  <title>山海字阵</title>
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./css/style.css?v=13" />
+  <link rel="stylesheet" href="./css/style.css?v=14" />
 </head>
 <body>
   <div id="appRoot">
@@ -24,130 +24,110 @@
     <!-- 1. Home Lobby -->
     <section id="panelLobby" class="overlay-panel">
       <div id="wxTipBanner" class="wx-tip hidden">
-        💡 正在微信/QQ内打开：可直接联机畅玩；若想获得更大竖屏视野，可点右上角「···」选择在系统浏览器打开。
+        正在微信/QQ内打开，可直接联机；点右上角「···」用浏览器打开视野更大
       </div>
 
-      <div class="brand-hero">
-        <div class="brand-tiles">
-          <div class="mahjong-logo-tile">山</div>
-          <div class="mahjong-logo-tile">海</div>
-          <div class="mahjong-logo-tile gold">字</div>
-          <div class="mahjong-logo-tile gold">阵</div>
+      <div class="lobby-shell">
+        <div class="brand-hero">
+          <div class="brand-tiles">
+            <div class="mahjong-logo-tile">山</div>
+            <div class="mahjong-logo-tile">海</div>
+            <div class="mahjong-logo-tile gold">字</div>
+            <div class="mahjong-logo-tile gold">阵</div>
+          </div>
+          <p class="brand-sub">双人联机 · 汉字合成塔防</p>
         </div>
-        <p class="brand-sub">零广告 · 全卡真随机 · 手机点链接即连真人对战</p>
-        <p class="brand-desc">左+右拼出十二山海神兽 · 免服务器两部手机点链接直接开打</p>
-      </div>
 
-      <div id="lobbyNotice" class="notice-bar hidden"></div>
+        <div id="lobbyNotice" class="notice-bar hidden"></div>
 
-      <div class="card-box">
-        <div class="card-title">
-          <span>⚔ 好友双人实时对战（一人一手机）</span>
+        <div class="card-box lobby-main-card">
+          <button id="btnCreateRoom" class="btn btn-gold">邀请好友对战</button>
+          <div class="join-row">
+            <input id="inputRoomCode" class="room-input" type="tel" inputmode="numeric" maxlength="6" placeholder="输入 4 位房号" />
+            <button id="btnJoinRoom" class="btn btn-jade">加入</button>
+          </div>
+          <div class="soft-divider"></div>
+          <button id="btnStartAI" class="btn btn-soft-primary">单人练习</button>
         </div>
-        <button id="btnCreateRoom" class="btn btn-gold">✨ 创建好友房间（生成邀请链接）</button>
-        <div class="join-row">
-          <input id="inputRoomCode" class="room-input" type="tel" inputmode="numeric" maxlength="6" placeholder="输入4位房号加入" />
-          <button id="btnJoinRoom" class="btn btn-jade">加入房间</button>
-        </div>
-      </div>
 
-      <div class="card-box">
-        <div class="card-title">
-          <span>🗺 地图与每局效果设置（房主/单人）</span>
-        </div>
         <div class="opts-grid">
-          <div class="opt-field">
-            <label for="optMap">选择地图</label>
-            <select id="optMap">
-              <option value="random">🎲 随机地图</option>
-              <option value="0">🌊 东海水道</option>
-              <option value="1">⛰ 盘山石道</option>
-              <option value="2">🌉 九曲长桥</option>
-            </select>
-          </div>
-          <div class="opt-field">
-            <label for="optModifier">本局特殊效果</label>
-            <select id="optModifier">
-              <option value="random">🎲 随机效果</option>
-            </select>
-          </div>
-          <div class="opt-field">
-            <label for="optMode">胜负赛制</label>
-            <select id="optMode">
-              <option value="standard">🏆 标准 16 波决胜</option>
-              <option value="endless">♾ 无尽模式</option>
-            </select>
-          </div>
-          <div class="opt-field">
-            <label for="optAiDiff">电脑难度</label>
-            <select id="optAiDiff">
-              <option value="easy">🌱 简单电脑</option>
-              <option value="normal" selected>⚖ 普通电脑</option>
-              <option value="hard">🔥 困难电脑</option>
-            </select>
-          </div>
+          <select id="optMap" aria-label="选择地图">
+            <option value="random">地图 · 随机</option>
+            <option value="0">地图 · 东海水道</option>
+            <option value="1">地图 · 盘山石道</option>
+            <option value="2">地图 · 九曲长桥</option>
+          </select>
+          <select id="optModifier" aria-label="本局词条">
+            <option value="random">词条 · 随机</option>
+          </select>
+          <select id="optMode" aria-label="胜负赛制">
+            <option value="endless" selected>赛制 · 无尽模式</option>
+            <option value="standard">赛制 · 16波竞速</option>
+          </select>
+          <select id="optAiDiff" aria-label="电脑难度">
+            <option value="easy">练习 · 简单电脑</option>
+            <option value="normal" selected>练习 · 普通电脑</option>
+            <option value="hard">练习 · 困难电脑</option>
+          </select>
+        </div>
+
+        <div class="lobby-footer">
+          <button id="btnOpenGuideLobby" class="link-pill-btn">神兽图鉴与玩法</button>
+          <span class="author-credit">ZHAOoops</span>
         </div>
       </div>
-
-      <div class="card-box" style="display:flex; flex-direction:column; gap:8px;">
-        <button id="btnStartAI" class="btn btn-indigo">🤖 单人打电脑练习（同规则试玩）</button>
-        <button id="btnOpenGuideLobby" class="btn btn-ghost">📖 神兽合成表 & 玩法说明</button>
-      </div>
-      <div style="text-align:center; font-size:11px; color:#636e72; padding-bottom:4px;">开源纯享版 · Created by ZHAOoops</div>
     </section>
 
     <!-- 2. Waiting Room for Friend Link -->
     <section id="panelWaiting" class="overlay-panel center-modal hidden">
-      <div class="card-box">
-        <div class="card-title"><span id="waitTitle">好友房间已创建</span></div>
-        <div style="text-align:center; font-size:12px; color:#95a5a6;">把下方链接发给微信/QQ好友，对方点开直接进房（或输入房号）</div>
+      <div class="card-box wait-card">
+        <div id="waitTitle" class="wait-label">房间号</div>
         <div id="waitRoomCode" class="wait-code-big">----</div>
         <div id="waitInviteUrl" class="invite-url-preview"></div>
-        <button id="btnCopyInvite" class="btn btn-gold" style="margin-bottom:10px;">📋 一键复制微信/QQ对战邀请链接</button>
-        <div id="waitNetStatus" class="wait-status">正在连接免服信令通道…</div>
-        <button id="btnCancelWait" class="btn btn-ghost" style="margin-top:14px;">返回大厅</button>
+        <button id="btnCopyInvite" class="btn btn-gold">复制邀请链接</button>
+        <div id="waitNetStatus" class="wait-status">正在连接房间…</div>
+        <button id="btnCancelWait" class="btn btn-ghost">返回大厅</button>
       </div>
     </section>
 
     <!-- 3. Symmetric Pre-Match Talisman Draft -->
     <section id="panelDraft" class="overlay-panel hidden">
-      <div class="draft-header">
-        <div>
-          <div style="font-size:15px; font-weight:800; color:#ffeaa7;">⚔ 开局选技能</div>
-          <div id="draftMapName" style="font-size:12px; color:#95a5a6;"></div>
+      <div class="draft-shell">
+        <div class="draft-header">
+          <div class="draft-title-wrap">
+            <span class="draft-title">选择技能</span>
+            <span id="draftMapName" class="draft-map-pill"></span>
+          </div>
+          <button id="btnOpenGuideDraft" class="mini-pill-btn">神兽图鉴</button>
         </div>
-        <div id="draftCountdown" style="font-size:11.5px; font-weight:600; color:#82e0aa; background:rgba(46,204,113,0.14); border:1px solid rgba(130,224,170,0.35); padding:4px 10px; border-radius:999px;">不限时自由选</div>
+
+        <div id="draftModBadge" class="mod-banner"></div>
+
+        <div class="draft-group">
+          <div class="draft-sec-title">主动技能 <span>3 选 1</span></div>
+          <div id="draftActivePool" class="draft-cards"></div>
+        </div>
+
+        <div class="draft-group">
+          <div class="draft-sec-title jade">被动加成 <span>3 选 1</span></div>
+          <div id="draftPassivePool" class="draft-cards passive-pool"></div>
+        </div>
+
+        <div class="draft-footer">
+          <div id="draftPeerStatus" class="draft-peer-hint"></div>
+          <button id="btnLockDraft" class="btn btn-gold">开始对战</button>
+        </div>
       </div>
-
-      <div id="draftModBadge" class="mod-banner"></div>
-
-      <div class="card-box" style="padding:10px 12px;">
-        <div style="font-size:12px; color:#bdc3c7; margin-bottom:6px;">🐉 <strong>全池 12 只神兽随机抽取</strong>（按左+右顺序横排即合体）：</div>
-        <div id="draftRosterList" class="roster-wrap"></div>
-      </div>
-
-      <div>
-        <div style="font-size:12.5px; font-weight:700; color:#ffeaa7; margin-bottom:5px;">⚡ 选 1 个主动技能（双方同池 3 选 1）</div>
-        <div id="draftActivePool" class="draft-cards"></div>
-      </div>
-
-      <div>
-        <div style="font-size:12.5px; font-weight:700; color:#82e0aa; margin-bottom:5px;">◈ 选 1 个被动加成（双方同池 3 选 1）</div>
-        <div id="draftPassivePool" class="draft-cards"></div>
-      </div>
-
-      <div id="draftPeerStatus" style="font-size:12px; color:#abebc6; text-align:center;"></div>
-      <button id="btnLockDraft" class="btn btn-gold">⚔ 选好技能 · 开始对战</button>
     </section>
 
     <!-- 4. Match Result & Instant Rematch -->
     <section id="panelEnd" class="overlay-panel center-modal hidden">
-      <div class="card-box">
-        <div id="endBadge" class="end-badge win">🏆 对局胜利</div>
-        <div id="endReason" style="text-align:center; font-size:13px; color:#dfe6e9; margin-bottom:8px;"></div>
+      <div class="card-box end-card">
+        <div id="endBadge" class="end-badge win">对局胜利</div>
+        <div id="endReason" class="end-reason"></div>
         <div id="endStats" class="end-stats"></div>
-        <div id="endRematchHint" style="text-align:center; font-size:12px; color:#ffeaa7; margin-bottom:8px;"></div>
-        <button id="btnRematch" class="btn btn-gold" style="margin-bottom:9px;">🔄 同房再来一局</button>
+        <div id="endRematchHint" class="end-rematch-hint"></div>
+        <button id="btnRematch" class="btn btn-gold">再来一局</button>
         <button id="btnBackLobbyEnd" class="btn btn-ghost">返回大厅</button>
       </div>
     </section>
@@ -156,20 +136,20 @@
     <div id="modalGuide" class="modal-backdrop hidden">
       <div class="modal-sheet">
         <div class="modal-top">
-          <strong style="color:#ffeaa7; font-size:15px;">📖 山海字阵 · 神兽合成表与玩法</strong>
-          <button id="btnCloseGuide" class="btn btn-ghost" style="width:auto; padding:5px 12px;">关闭</button>
+          <strong class="modal-title">神兽图鉴与玩法</strong>
+          <button id="btnCloseGuide" class="mini-pill-btn">关闭</button>
         </div>
         <div id="guideBody" class="modal-body"></div>
       </div>
     </div>
   </div>
 
-  <script src="./js/data.js?v=13"></script>
-  <script src="./js/fairness.js?v=13"></script>
-  <script src="./js/audio.js?v=13"></script>
-  <script src="./js/net.js?v=13"></script>
-  <script src="./js/engine.js?v=13"></script>
-  <script src="./js/render.js?v=13"></script>
-  <script src="./js/main.js?v=13"></script>
+  <script src="./js/data.js?v=14"></script>
+  <script src="./js/fairness.js?v=14"></script>
+  <script src="./js/audio.js?v=14"></script>
+  <script src="./js/net.js?v=14"></script>
+  <script src="./js/engine.js?v=14"></script>
+  <script src="./js/render.js?v=14"></script>
+  <script src="./js/main.js?v=14"></script>
 </body>
 </html>

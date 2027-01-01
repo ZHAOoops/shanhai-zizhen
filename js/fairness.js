@@ -62,7 +62,7 @@
       roster,
       activePool,
       passivePool,
-      endless: Boolean(options.endless)
+      endless: options.endless !== undefined ? Boolean(options.endless) : true
     };
   }
 

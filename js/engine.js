@@ -1544,17 +1544,21 @@
       if (this.passiveTalisman && this.passiveTalisman.id === 'xingtian_drum') dmg *= 1.30;
 
       if (def.stroke === 'slash') {
-        // 「刃」：从字格本身挥出一柄寒光大刀斩向目标！
-        this._damageEnemy(target, dmg, null, true);
+        // 「刃」大刀：以自身为圆心挥刀旋斩一圈，射程内所有怪物同受高额群伤！
+        for (const e of this.enemies) {
+          const ep = this.getEnemyPos(e);
+          if (dist(u.col, u.row, ep.x, ep.y) <= range) {
+            this._damageEnemy(e, dmg, null, true);
+          }
+        }
         this._pushStrike({
-          kind: 'blade_cleave',
+          kind: 'blade_spin',
           ox: u.col,
           oy: u.row,
-          tx: tPos.x,
-          ty: tPos.y,
+          radius: range,
           angle: ang,
           color: '#e74c3c',
-          dur: 0.26
+          dur: 0.32
         });
       } else if (def.stroke === 'pierce') {
         // 「矛」：从字格本身猛刺出一杆红缨长矛贯穿直线怪物！
