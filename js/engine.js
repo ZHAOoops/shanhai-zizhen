@@ -155,9 +155,9 @@
 
     getSummonCost() {
       const batchNum = Math.floor((this.cardsBought || 0) / 5);
-      // 抽满5张阶梯递增并设合理软顶（前期不卡手，中后期不囤钱，大后期不卡死）：12 -> 15 -> 19 -> 24 -> 30 -> 37 -> 45 -> 54 -> 64 -> 75，之后每5张+9（封顶125）
-      const steps = [12, 15, 19, 24, 30, 37, 45, 54, 64, 75];
-      let cost = batchNum < steps.length ? steps[batchNum] : Math.min(125, 75 + (batchNum - 9) * 9);
+      // 抽满5张阶梯递增：13 -> 17 -> 21 -> 27 -> 34 -> 42 -> 51 -> 61 -> 72 -> 84，之后每5张+11（封顶220）
+      const steps = [13, 17, 21, 27, 34, 42, 51, 61, 72, 84];
+      let cost = batchNum < steps.length ? steps[batchNum] : Math.min(220, 84 + (batchNum - 9) * 11);
       if (this.passiveTalisman && this.passiveTalisman.id === 'hetu_luoshu') {
         cost = Math.max(8, Math.round(cost * 0.8));
       }
@@ -1196,17 +1196,23 @@
 
     // 与 10~100 普通武器、50~200 神兽伤害精确匹配的怪物血量曲线（前期小怪能走出门，后期Boss不虚胖）
     _waveBaseHp(w) {
-      const curve = [0, 95, 108, 122, 136, 152, 168, 185, 204, 224, 245, 268, 292, 318, 345, 374, 405];
+      // 1~14波平稳过渡；15~24波血量涨幅提升约50%；25波以后血量涨幅提升约100%
+      const curve = [0, 95, 108, 122, 136, 152, 168, 185, 204, 224, 245, 268, 292, 318, 345];
       if (w <= 0) return 95;
       if (w < curve.length) return curve[w];
-      return Math.round(405 * Math.pow(1.06, w - 16));
+      if (w <= 24) {
+        return Math.round(345 * Math.pow(1.115, w - 14));
+      }
+      const w24 = 345 * Math.pow(1.115, 10);
+      return Math.round(w24 * Math.pow(1.135, w - 24));
     }
 
     _startNextWave() {
       this.wave += 1;
       const w = this.wave;
       const baseHp = this._waveBaseHp(w);
-      const count = w === 1 ? 6 : (w === 2 ? 8 : Math.min(22, 6 + Math.floor(w * 1.1)));
+      // 控制每波小兵精兵数量（上限14只），避免后期刷二十多只脆皮小兵送钱堆金币
+      const count = w === 1 ? 6 : (w === 2 ? 7 : Math.min(14, 6 + Math.floor(w * 0.72)));
       const mobChars = this.map.mobChars;
 
       for (let i = 0; i < count; i++) {

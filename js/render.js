@@ -705,6 +705,8 @@
     render(state) {
       if (!this.layout) this._computeLayout(0, 0);
       this.time = performance.now() * 0.001;
+      const activeCard = state.getActiveHeldCard ? state.getActiveHeldCard() : null;
+      this._actionHints = this._computeActionableHints(state.selfSim, activeCard);
       const ctx = this.ctx;
       ctx.save();
       ctx.scale(this.dpr, this.dpr);
@@ -732,8 +734,20 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, H);
 
+      // 远山青绿淡墨剪影（极浅留白长卷底韵，不抢视线）
+      ctx.save();
+      ctx.fillStyle = 'rgba(130, 174, 152, 0.06)';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.16);
+      ctx.quadraticCurveTo(W * 0.28, H * 0.10, W * 0.56, H * 0.15);
+      ctx.quadraticCurveTo(W * 0.82, H * 0.19, W, H * 0.12);
+      ctx.lineTo(W, 0);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+
       // Subtle classical cloud/grid watermark lines
-      ctx.strokeStyle = 'rgba(176, 154, 112, 0.09)';
+      ctx.strokeStyle = 'rgba(176, 154, 112, 0.075)';
       ctx.lineWidth = 1;
       for (let y = 36; y < H; y += 44) {
         ctx.beginPath();
@@ -741,6 +755,242 @@
         ctx.lineTo(W, y);
         ctx.stroke();
       }
+
+      // 宣纸微洒金箔星点
+      ctx.fillStyle = 'rgba(208, 162, 72, 0.16)';
+      for (let i = 0; i < 18; i++) {
+        const gx = ((i * 73 + 29) % 97) / 97 * W;
+        const gy = ((i * 131 + 17) % 89) / 89 * H;
+        const gr = (i % 3 === 0) ? 1.5 : 1.0;
+        ctx.fillRect(gx, gy, gr, gr);
+      }
+      ctx.restore();
+    }
+
+    _computeActionableHints(sim, activeCard) {
+      const boardUids = new Set();
+      const benchSlots = new Set();
+      if (!sim || !sim.cells) return { boardUids, benchSlots, emph: false };
+
+      const maxStar = SHZ.MAX_STAR || 6;
+      const maxBeastLv = SHZ.MAX_BEAST_LEVEL || 10;
+      const boardBases = [];
+      const boardParts = [];
+      const boardBeasts = [];
+      let hasOpenHorizontal2 = false;
+
+      for (let r = 0; r < SHZ.GRID_ROWS; r++) {
+        for (let c = 0; c < SHZ.GRID_COLS; c++) {
+          const cell = sim.cells[r][c];
+          if (!cell) continue;
+          if (
+            c + 1 < SHZ.GRID_COLS &&
+            cell.unlocked && !cell.isRoad && cell.craterTimer <= 0 &&
+            sim.cells[r][c + 1] && sim.cells[r][c + 1].unlocked && !sim.cells[r][c + 1].isRoad && sim.cells[r][c + 1].craterTimer <= 0
+          ) {
+            const uL = cell.unit;
+            const uR = sim.cells[r][c + 1].unit;
+            const leftIsBeast = uL && (uL.type === 'beast' || uL.type === 'beast_right');
+            const rightIsBeast = uR && (uR.type === 'beast' || uR.type === 'beast_right');
+            if (!leftIsBeast && !rightIsBeast) hasOpenHorizontal2 = true;
+          }
+          const u = cell.unit;
+          if (!u || u.type === 'beast_right') continue;
+          if (u.type === 'base') boardBases.push(u);
+          else if (u.type === 'beast_part') boardParts.push(u);
+          else if (u.type === 'beast') boardBeasts.push(u);
+        }
+      }
+
+      const canFuseAtCell = (c, r) => {
+        if (c < 0 || c >= SHZ.GRID_COLS || r < 0 || r >= SHZ.GRID_ROWS) return false;
+        const cl = sim.cells[r] && sim.cells[r][c];
+        if (!cl || !cl.unlocked || cl.isRoad || cl.craterTimer > 0) return false;
+        if (cl.unit && (cl.unit.type === 'beast' || cl.unit.type === 'beast_right')) return false;
+        return true;
+      };
+
+      if (activeCard) {
+        const aKind = activeCard.kind || activeCard.type;
+        const aStar = activeCard.star || 1;
+        const aUid = activeCard.uid;
+
+        if (aKind === 'base' && aStar < maxStar) {
+          for (const u of boardBases) {
+            if (u.uid !== aUid && u.unitId === activeCard.unitId && (u.star || 1) === aStar) {
+              boardUids.add(u.uid);
+            }
+          }
+          for (let i = 0; i < sim.bench.length; i++) {
+            const c = sim.bench[i];
+            if (c && c.uid !== aUid && c.kind === 'base' && c.unitId === activeCard.unitId && (c.star || 1) === aStar) {
+              benchSlots.add(i);
+            }
+          }
+        } else if (aKind === 'beast_part') {
+          const ch = activeCard.char;
+          for (const b of boardBeasts) {
+            const def = SHZ.BEAST_MAP[b.beastId];
+            if (def && b.level < maxBeastLv && def.chars.includes(ch)) {
+              boardUids.add(b.uid);
+            }
+          }
+          for (let i = 0; i < sim.bench.length; i++) {
+            const c = sim.bench[i];
+            if (!c || c.uid === aUid) continue;
+            if (c.kind === 'beast_whole' && (c.level || 1) < maxBeastLv) {
+              const def = SHZ.BEAST_MAP[c.beastId];
+              if (def && def.chars.includes(ch)) benchSlots.add(i);
+            } else if (c.kind === 'beast_part' && hasOpenHorizontal2) {
+              if (sim._findMatchingBeastOrdered(c.char, ch) || sim._findMatchingBeastOrdered(ch, c.char)) {
+                benchSlots.add(i);
+              }
+            }
+          }
+          for (const u of boardParts) {
+            if (u.uid === aUid) continue;
+            if (
+              (sim._findMatchingBeastOrdered(u.char, ch) && canFuseAtCell(u.col + 1, u.row)) ||
+              (sim._findMatchingBeastOrdered(ch, u.char) && canFuseAtCell(u.col - 1, u.row))
+            ) {
+              boardUids.add(u.uid);
+            }
+          }
+        } else if ((aKind === 'beast' || aKind === 'beast_whole') && (activeCard.level || 1) < maxBeastLv) {
+          const def = SHZ.BEAST_MAP[activeCard.beastId];
+          if (def) {
+            for (const u of boardParts) {
+              if (def.chars.includes(u.char)) boardUids.add(u.uid);
+            }
+            for (let i = 0; i < sim.bench.length; i++) {
+              const c = sim.bench[i];
+              if (c && c.kind === 'beast_part' && def.chars.includes(c.char)) benchSlots.add(i);
+            }
+          }
+        }
+        return { boardUids, benchSlots, emph: true };
+      }
+
+      // 常驻静态检测：所有可二合一升星、可左右拼合神兽、可吞字升级的棋子与手牌
+      const baseGroups = new Map();
+      for (const u of boardBases) {
+        const st = u.star || 1;
+        if (st >= maxStar) continue;
+        const k = u.unitId + ':' + st;
+        if (!baseGroups.has(k)) baseGroups.set(k, []);
+        baseGroups.get(k).push({ src: 'board', uid: u.uid });
+      }
+      for (let i = 0; i < sim.bench.length; i++) {
+        const c = sim.bench[i];
+        if (!c || c.kind !== 'base') continue;
+        const st = c.star || 1;
+        if (st >= maxStar) continue;
+        const k = c.unitId + ':' + st;
+        if (!baseGroups.has(k)) baseGroups.set(k, []);
+        baseGroups.get(k).push({ src: 'bench', idx: i });
+      }
+      for (const list of baseGroups.values()) {
+        if (list.length >= 2) {
+          for (const it of list) {
+            if (it.src === 'board') boardUids.add(it.uid);
+            else benchSlots.add(it.idx);
+          }
+        }
+      }
+
+      const allParts = [];
+      for (const u of boardParts) {
+        allParts.push({ src: 'board', uid: u.uid, char: u.char, col: u.col, row: u.row });
+      }
+      for (let i = 0; i < sim.bench.length; i++) {
+        const c = sim.bench[i];
+        if (c && c.kind === 'beast_part') {
+          allParts.push({ src: 'bench', idx: i, uid: c.uid, char: c.char });
+        }
+      }
+
+      const markPart = (p) => {
+        if (p.src === 'board') boardUids.add(p.uid);
+        else benchSlots.add(p.idx);
+      };
+
+      for (const b of boardBeasts) {
+        if (b.level >= maxBeastLv) continue;
+        const def = SHZ.BEAST_MAP[b.beastId];
+        if (!def) continue;
+        for (const p of allParts) {
+          if (def.chars.includes(p.char)) {
+            boardUids.add(b.uid);
+            markPart(p);
+          }
+        }
+      }
+      for (let i = 0; i < sim.bench.length; i++) {
+        const c = sim.bench[i];
+        if (!c || c.kind !== 'beast_whole' || (c.level || 1) >= maxBeastLv) continue;
+        const def = SHZ.BEAST_MAP[c.beastId];
+        if (!def) continue;
+        for (const p of allParts) {
+          if (def.chars.includes(p.char)) {
+            benchSlots.add(i);
+            markPart(p);
+          }
+        }
+      }
+
+      for (let i = 0; i < allParts.length; i++) {
+        for (let j = 0; j < allParts.length; j++) {
+          if (i === j) continue;
+          const pL = allParts[i];
+          const pR = allParts[j];
+          if (!sim._findMatchingBeastOrdered(pL.char, pR.char)) continue;
+          const canFuseNow =
+            (pL.src === 'board' && canFuseAtCell(pL.col + 1, pL.row)) ||
+            (pR.src === 'board' && canFuseAtCell(pR.col - 1, pR.row)) ||
+            hasOpenHorizontal2;
+          if (canFuseNow) {
+            markPart(pL);
+            markPart(pR);
+          }
+        }
+      }
+
+      return { boardUids, benchSlots, emph: false };
+    }
+
+    _drawBounceArrow(ctx, ax, ay, emph, phase) {
+      const bob = Math.sin(this.time * (emph ? 9.0 : 6.0) + (phase || 0)) * (emph ? 3.0 : 2.1);
+      const sc = emph ? 1.12 : 1.0;
+      ctx.save();
+      ctx.translate(ax, ay + bob);
+      ctx.scale(sc, sc);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -6.2);
+      ctx.lineTo(4.9, -0.6);
+      ctx.lineTo(2.1, -0.6);
+      ctx.lineTo(2.1, 4.8);
+      ctx.lineTo(-2.1, 4.8);
+      ctx.lineTo(-2.1, -0.6);
+      ctx.lineTo(-4.9, -0.6);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255, 253, 246, 0.97)';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      const aGrad = ctx.createLinearGradient(0, -6.2, 0, 4.8);
+      aGrad.addColorStop(0, emph ? '#45ea8f' : '#36d97e');
+      aGrad.addColorStop(1, emph ? '#138a47' : '#189a52');
+      ctx.fillStyle = aGrad;
+      ctx.fill();
+      // 翠玉切面细高光
+      ctx.beginPath();
+      ctx.moveTo(0, -4.8);
+      ctx.lineTo(-2.8, -1.2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+      ctx.restore();
     }
 
     _drawTopBar(ctx, state) {
@@ -917,33 +1167,36 @@
           }
         }
 
-        // Opponent moving mobs
+        // Opponent moving mobs（纯汉字行军，无外圈圆底托）
         if (snap.mobs) {
           for (const m of snap.mobs) {
             const pos = this._interpPathPos(map.path, m.p);
             const mx = og.x + (pos.x + 0.5) * og.cell;
             const my = og.y + (pos.y + 0.5) * og.cell;
             const rad = m.B ? og.cell * 0.46 : og.cell * 0.34;
+            ctx.save();
             ctx.beginPath();
-            ctx.arc(mx, my, rad, 0, Math.PI * 2);
-            ctx.fillStyle = m.B ? (m.c || '#c0392b') : '#1e272e';
+            ctx.ellipse(mx, my + rad * 0.70, rad * 0.65, rad * 0.22, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(22, 30, 26, 0.18)';
             ctx.fill();
-            ctx.strokeStyle = m.B ? '#ffd700' : '#ff7675';
-            ctx.lineWidth = m.B ? 1.6 : 1;
-            ctx.stroke();
 
-            ctx.fillStyle = '#ffffff';
-            ctx.font = 'bold ' + Math.max(8, Math.floor(rad * 1.25)) + 'px ' + FONT_SERIF;
+            ctx.font = 'bold ' + Math.max(9, Math.floor(og.cell * (m.B ? 0.74 : 0.58))) + 'px ' + FONT_SERIF;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = m.B ? '#ffd700' : 'rgba(255, 253, 246, 0.96)';
+            ctx.lineWidth = m.B ? 2.6 : 2.2;
+            ctx.strokeText(m.ch, mx, my + 0.5);
+            ctx.fillStyle = m.st ? '#1f618d' : (m.B ? (m.c || '#922b21') : '#1e272e');
             ctx.fillText(m.ch, mx, my + 0.5);
 
             // Tiny HP bar
-            const bw = rad * 1.9;
-            ctx.fillStyle = 'rgba(0,0,0,0.65)';
-            ctx.fillRect(mx - bw * 0.5, my - rad - 3.5, bw, 2.5);
-            ctx.fillStyle = '#ff6b6b';
-            ctx.fillRect(mx - bw * 0.5, my - rad - 3.5, bw * (m.hr || 0), 2.5);
+            const bw = rad * 1.85;
+            fillRoundRect(ctx, mx - bw * 0.5, my - rad - 3.5, bw, 2.4, 1.2, 'rgba(20, 26, 24, 0.62)');
+            if ((m.hr || 0) > 0) {
+              fillRoundRect(ctx, mx - bw * 0.5, my - rad - 3.5, Math.max(1.5, bw * (m.hr || 0)), 2.4, 1.2, m.B ? '#f1c40f' : '#ff5252');
+            }
+            ctx.restore();
           }
         }
       }
@@ -1112,73 +1365,82 @@
       ctx.stroke();
       ctx.restore();
 
-      // Demon Portal at path[0] with rotating vortex arc
+      // 起点旋涡阵眼 + 纯书法「妖」字（去球形贴纸感）
       const p0 = path[0];
       const sx = gridRect.x + (p0[0] + 0.5) * cSize;
       const sy = gridRect.y + (p0[1] + 0.5) * cSize;
       ctx.save();
+      const pGrad = ctx.createRadialGradient(sx, sy, 1, sx, sy, cSize * 0.44);
+      pGrad.addColorStop(0, 'rgba(91, 44, 111, 0.42)');
+      pGrad.addColorStop(0.65, 'rgba(142, 68, 173, 0.18)');
+      pGrad.addColorStop(1, 'rgba(142, 68, 173, 0)');
+      ctx.beginPath();
+      ctx.arc(sx, sy, cSize * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = pGrad;
+      ctx.fill();
       if (!isMini) {
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(this.time * 1.8);
-        ctx.strokeStyle = 'rgba(142, 68, 173, 0.42)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = 'rgba(125, 60, 152, 0.48)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
         ctx.beginPath();
-        ctx.arc(0, 0, cSize * 0.44, 0, Math.PI * 2);
+        ctx.arc(0, 0, cSize * 0.39, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
-      ctx.beginPath();
-      ctx.arc(sx, sy, cSize * 0.38, 0, Math.PI * 2);
-      const pGrad = ctx.createRadialGradient(sx, sy, 2, sx, sy, cSize * 0.38);
-      pGrad.addColorStop(0, '#5b2c6f');
-      pGrad.addColorStop(1, 'rgba(142, 68, 173, 0.85)');
-      ctx.fillStyle = pGrad;
-      ctx.fill();
-      ctx.strokeStyle = '#e8daef';
-      ctx.lineWidth = isMini ? 1.2 : 2;
-      ctx.stroke();
-      ctx.fillStyle = '#fff8ee';
-      ctx.font = 'bold ' + Math.max(8, Math.floor(cSize * 0.36)) + 'px ' + FONT_SERIF;
+      ctx.font = 'bold ' + Math.max(9, Math.floor(cSize * (isMini ? 0.52 : 0.48))) + 'px ' + FONT_SERIF;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255, 250, 242, 0.94)';
+      ctx.lineWidth = isMini ? 2.2 : 3.4;
+      ctx.strokeText('妖', sx, sy + 0.5);
+      ctx.fillStyle = '#5b2c6f';
       ctx.fillText('妖', sx, sy + 0.5);
       ctx.restore();
 
-      // 终点「基地」城楼徽章
+      // 终点「基地」青玉金瓦镇守城阙（替代扁平绿按钮块）
       const pEnd = path[path.length - 1];
       const tx = gridRect.x + (pEnd[0] + 0.5) * cSize;
       const ty = gridRect.y + (pEnd[1] + 0.5) * cSize;
       ctx.save();
-      const bw = cSize * 0.92;
-      const bh = cSize * 0.72;
+      const bw = cSize * 0.90;
+      const bh = cSize * 0.58;
       const bx = tx - bw * 0.5;
-      const by = ty - bh * 0.46;
-      // 飞檐垛口与小旌旗
-      if (!isMini) {
-        ctx.beginPath();
-        ctx.moveTo(bx - 3, by + 2);
-        ctx.quadraticCurveTo(tx, by - 7, bx + bw + 3, by + 2);
-        ctx.strokeStyle = '#d48806';
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-        ctx.fillStyle = '#f1c40f';
-        const merlonW = bw * 0.18;
-        for (let m = 0; m < 3; m++) {
-          ctx.fillRect(bx + bw * (0.14 + m * 0.27), by - 3.5, merlonW, 4);
-        }
-      }
+      const by = ty - bh * 0.32;
+      // 台基投影
+      ctx.beginPath();
+      ctx.ellipse(tx, by + bh + 1.5, bw * 0.48, cSize * 0.11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(24, 42, 34, 0.20)';
+      ctx.fill();
+      // 青白玉石阶底座 + 温润青玉牌坊身
       const baseGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
-      baseGrad.addColorStop(0, '#2ecc71');
-      baseGrad.addColorStop(1, '#16693b');
-      fillRoundRect(ctx, bx, by, bw, bh, isMini ? 4 : 6, baseGrad);
-      strokeRoundRect(ctx, bx, by, bw, bh, isMini ? 4 : 6, '#ffd700', isMini ? 1.3 : 2.0);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold ' + Math.max(8, Math.floor(cSize * (isMini ? 0.34 : 0.32))) + 'px ' + FONT_UI;
+      baseGrad.addColorStop(0, '#f4fbf7');
+      baseGrad.addColorStop(0.5, '#d9f0e4');
+      baseGrad.addColorStop(1, '#b8dfd0');
+      fillRoundRect(ctx, bx, by, bw, bh, isMini ? 3 : 5, baseGrad);
+      strokeRoundRect(ctx, bx, by, bw, bh, isMini ? 3 : 5, '#267859', isMini ? 1.1 : 1.6);
+      // 顶部金瓦飞檐挑角
+      ctx.beginPath();
+      ctx.moveTo(bx - (isMini ? 2 : 4.5), by + 2);
+      ctx.quadraticCurveTo(tx, by - (isMini ? 4.5 : 8.5), bx + bw + (isMini ? 2 : 4.5), by + 2);
+      ctx.lineTo(bx + bw + (isMini ? 1 : 2), by + (isMini ? 4 : 6));
+      ctx.quadraticCurveTo(tx, by - (isMini ? 1.5 : 3), bx - (isMini ? 1 : 2), by + (isMini ? 4 : 6));
+      ctx.closePath();
+      ctx.fillStyle = '#d98c14';
+      ctx.fill();
+      if (!isMini) {
+        ctx.strokeStyle = '#fff5cc';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#145a3e';
+      ctx.font = 'bold ' + Math.max(7, Math.floor(cSize * (isMini ? 0.32 : 0.29))) + 'px ' + FONT_SERIF;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('基地', tx, by + bh * 0.52, bw - 2);
+      ctx.fillText('基地', tx, by + bh * 0.58, bw - 2);
       ctx.restore();
     }
 
@@ -1228,46 +1490,68 @@
           const y = g.y + r * cs;
 
           if (!cell.unlocked) {
-            // 未解锁岩石格：浅灰石坑 + 凸起立体青灰巨石，与翠绿草地形成鲜明反差！
-            fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#c6d0d8');
+            // 未解锁山石格：温润石窝 + 错落多切面青黛太湖山石 + 苔点细节（每格形态自然微差）
+            fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(186, 198, 206, 0.72)');
+            strokeRoundRect(ctx, x + 2.5, y + 2.5, cs - 5, cs - 5, 6.5, 'rgba(128, 142, 152, 0.42)', 1);
             ctx.save();
             const rx = x + cs * 0.5;
             const ry = y + cs * 0.5;
             const rr = cs * 0.39;
+            const rockVar = (c * 7 + r * 13) % 4;
+            ctx.translate(rx, ry);
+            // 石底柔和落地阴影
+            ctx.beginPath();
+            ctx.ellipse(1, rr * 0.62, rr * 0.88, rr * 0.32, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(42, 54, 62, 0.22)';
+            ctx.fill();
+            if (rockVar === 1 || rockVar === 3) ctx.scale(-1, 1);
+            if (rockVar >= 2) ctx.rotate(0.08);
             // 岩石阴影底座
             ctx.beginPath();
-            ctx.moveTo(rx - rr * 0.85, ry + rr * 0.55);
-            ctx.lineTo(rx - rr * 0.95, ry - rr * 0.20);
-            ctx.lineTo(rx - rr * 0.42, ry - rr * 0.86);
-            ctx.lineTo(rx + rr * 0.38, ry - rr * 0.88);
-            ctx.lineTo(rx + rr * 0.94, ry - rr * 0.25);
-            ctx.lineTo(rx + rr * 0.82, ry + rr * 0.65);
-            ctx.lineTo(rx + rr * 0.10, ry + rr * 0.88);
+            ctx.moveTo(-rr * 0.85, rr * 0.52);
+            ctx.lineTo(-rr * 0.94, -rr * 0.20);
+            ctx.lineTo(-rr * 0.40, -rr * 0.86);
+            ctx.lineTo(rr * 0.38, -rr * 0.84);
+            ctx.lineTo(rr * 0.92, -rr * 0.22);
+            ctx.lineTo(rr * 0.80, rr * 0.60);
+            ctx.lineTo(rr * 0.08, rr * 0.80);
             ctx.closePath();
-            ctx.fillStyle = '#6c7a89';
+            ctx.fillStyle = '#677685';
             ctx.fill();
-            ctx.lineWidth = 1.4;
-            ctx.strokeStyle = '#47535f';
+            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = '#465360';
             ctx.stroke();
             // 岩石左上受光切面
             ctx.beginPath();
-            ctx.moveTo(rx - rr * 0.82, ry - rr * 0.16);
-            ctx.lineTo(rx - rr * 0.38, ry - rr * 0.78);
-            ctx.lineTo(rx + rr * 0.32, ry - rr * 0.80);
-            ctx.lineTo(rx + rr * 0.12, ry - rr * 0.08);
-            ctx.lineTo(rx - rr * 0.35, ry + rr * 0.12);
+            ctx.moveTo(-rr * 0.82, -rr * 0.16);
+            ctx.lineTo(-rr * 0.36, -rr * 0.78);
+            ctx.lineTo(rr * 0.32, -rr * 0.76);
+            ctx.lineTo(rr * 0.12, -rr * 0.06);
+            ctx.lineTo(-rr * 0.35, rr * 0.12);
             ctx.closePath();
-            ctx.fillStyle = '#92a0ad';
+            ctx.fillStyle = '#9aa8b5';
+            ctx.fill();
+            // 顶部细高光棱线
+            ctx.beginPath();
+            ctx.moveTo(-rr * 0.34, -rr * 0.75);
+            ctx.lineTo(rr * 0.28, -rr * 0.73);
+            ctx.strokeStyle = 'rgba(236, 242, 248, 0.65)';
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+            // 石根青苔小点
+            ctx.beginPath();
+            ctx.arc(-rr * 0.52, rr * 0.48, rr * 0.14, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(78, 154, 106, 0.58)';
             ctx.fill();
             // 岩石裂纹线
             ctx.beginPath();
-            ctx.moveTo(rx - rr * 0.22, ry - rr * 0.45);
-            ctx.lineTo(rx + rr * 0.08, ry - rr * 0.05);
-            ctx.lineTo(rx - rr * 0.10, ry + rr * 0.42);
-            ctx.moveTo(rx + rr * 0.08, ry - rr * 0.05);
-            ctx.lineTo(rx + rr * 0.44, ry + rr * 0.18);
-            ctx.strokeStyle = '#47535f';
-            ctx.lineWidth = 1.5;
+            ctx.moveTo(-rr * 0.20, -rr * 0.42);
+            ctx.lineTo(rr * 0.08, -rr * 0.04);
+            ctx.lineTo(-rr * 0.08, rr * 0.40);
+            ctx.moveTo(rr * 0.08, -rr * 0.04);
+            ctx.lineTo(rr * 0.42, rr * 0.18);
+            ctx.strokeStyle = '#465360';
+            ctx.lineWidth = 1.3;
             ctx.stroke();
             ctx.restore();
 
@@ -1277,11 +1561,27 @@
               strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(211, 84, 0, ' + pulse.toFixed(2) + ')', 2.4);
             }
           } else {
-            // 已解锁可放置空地：明亮通透的翠玉方格 + 清晰边框 + 空位准星！
+            // 已解锁可放置空地：温润内嵌青玉砖格 + 顶部高光釉边 + 四角细纹
             const plotBg = cell.fudi
-              ? 'rgba(255, 224, 122, 0.56)'
-              : (isHoldingPlaceable && !cell.unit ? 'rgba(72, 209, 134, 0.36)' : 'rgba(130, 224, 170, 0.34)');
+              ? 'rgba(255, 232, 148, 0.62)'
+              : (isHoldingPlaceable && !cell.unit ? 'rgba(82, 214, 142, 0.36)' : 'rgba(154, 230, 186, 0.32)');
             fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, plotBg);
+            if (cell.fudi) {
+              const fGrad = ctx.createRadialGradient(x + cs * 0.5, y + cs * 0.5, 2, x + cs * 0.5, y + cs * 0.5, cs * 0.5);
+              fGrad.addColorStop(0, 'rgba(255, 250, 220, 0.72)');
+              fGrad.addColorStop(1, 'rgba(243, 156, 18, 0.08)');
+              fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, fGrad);
+            } else {
+              // 青玉砖上沿柔和亮釉线
+              ctx.save();
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(x + 8, y + 3.2);
+              ctx.lineTo(x + cs - 8, y + 3.2);
+              ctx.stroke();
+              ctx.restore();
+            }
             strokeRoundRect(
               ctx,
               x + 2,
@@ -1291,8 +1591,8 @@
               7,
               cell.fudi
                 ? '#d98c14'
-                : (isHoldingPlaceable && !cell.unit ? '#229954' : 'rgba(46, 168, 102, 0.48)'),
-              cell.fudi ? 1.8 : 1.4
+                : (isHoldingPlaceable && !cell.unit ? '#229954' : 'rgba(46, 168, 102, 0.44)'),
+              cell.fudi ? 1.8 : 1.2
             );
 
             if (cell.fudi && !cell.unit) {
@@ -1307,23 +1607,22 @@
               ctx.fillText('✦', x + cs * 0.80, y + cs * 0.78);
               ctx.restore();
               ctx.fillStyle = '#9a5406';
-              ctx.font = 'bold ' + Math.floor(cs * 0.28) + 'px ' + FONT_UI;
+              ctx.font = 'bold ' + Math.floor(cs * 0.27) + 'px ' + FONT_SERIF;
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               ctx.fillText('★宝地', x + cs * 0.5, y + cs * 0.52);
             } else if (!cell.unit && cell.craterTimer <= 0) {
-              // 空位中心淡淡的十字准星，一眼看出这是可放兵的空位
-              const cx = x + cs * 0.5;
-              const cy = y + cs * 0.5;
-              const arm = cs * 0.11;
+              // 四角内敛细玉角纹（替代机械十字准星，既有呼吸留白又清晰提示空位）
+              const m = 6.5;
+              const tk = 3.5;
               ctx.save();
-              ctx.strokeStyle = isHoldingPlaceable ? 'rgba(34, 153, 84, 0.65)' : 'rgba(46, 168, 102, 0.35)';
-              ctx.lineWidth = 1.4;
+              ctx.strokeStyle = isHoldingPlaceable ? 'rgba(34, 153, 84, 0.68)' : 'rgba(46, 168, 102, 0.34)';
+              ctx.lineWidth = 1.2;
               ctx.beginPath();
-              ctx.moveTo(cx - arm, cy);
-              ctx.lineTo(cx + arm, cy);
-              ctx.moveTo(cx, cy - arm);
-              ctx.lineTo(cx, cy + arm);
+              ctx.moveTo(x + m, y + m + tk); ctx.lineTo(x + m, y + m); ctx.lineTo(x + m + tk, y + m);
+              ctx.moveTo(x + cs - m - tk, y + m); ctx.lineTo(x + cs - m, y + m); ctx.lineTo(x + cs - m, y + m + tk);
+              ctx.moveTo(x + m, y + cs - m - tk); ctx.lineTo(x + m, y + cs - m); ctx.lineTo(x + m + tk, y + cs - m);
+              ctx.moveTo(x + cs - m - tk, y + cs - m); ctx.lineTo(x + cs - m, y + cs - m); ctx.lineTo(x + cs - m, y + cs - m - tk);
               ctx.stroke();
               ctx.restore();
             }
@@ -1345,12 +1644,13 @@
                 sim._findMatchingBeastOrdered(heldBeastChar, sim.cells[r][c + 1].unit.char);
               const matchedB = matchFromLeft || matchFromRight;
               if (matchedB) {
-                fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(46, 204, 113, 0.36)');
-                strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#1e8449', 2.2);
+                fillRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, 'rgba(46, 204, 113, 0.28)');
+                strokeRoundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 7, '#1e8449', 2.0);
                 ctx.fillStyle = '#145a32';
-                ctx.font = 'bold 10.5px ' + FONT_UI;
+                ctx.font = 'bold 10px ' + FONT_SERIF;
                 ctx.textAlign = 'center';
-                ctx.fillText('拼' + matchedB.name, x + cs * 0.5, y + cs * 0.5);
+                ctx.fillText('合' + matchedB.name, x + cs * 0.5, y + cs * 0.55);
+                this._drawBounceArrow(ctx, x + cs * 0.82, y + cs * 0.26, true, c * 0.7 + r);
               }
             }
           }
@@ -1398,16 +1698,21 @@
         const sy = g.y + (pos.y + 0.5) * cs;
         ctx.save();
         ctx.beginPath();
-        ctx.arc(sx, sy, cs * 0.36, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(52, 152, 219, 0.85)';
+        ctx.ellipse(sx, sy + cs * 0.28, cs * 0.26, cs * 0.09, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(20, 86, 130, 0.22)';
         ctx.fill();
-        ctx.strokeStyle = '#ffeaa7';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold ' + Math.floor(cs * 0.38) + 'px ' + FONT_SERIF;
+        ctx.beginPath();
+        ctx.arc(sx, sy, cs * 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(84, 198, 235, 0.22)';
+        ctx.fill();
+        ctx.font = 'bold ' + Math.floor(cs * 0.56) + 'px ' + FONT_SERIF;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#fffef6';
+        ctx.lineWidth = 3.6;
+        ctx.strokeText('卫', sx, sy + 1);
+        ctx.fillStyle = '#0e6696';
         ctx.fillText('卫', sx, sy + 1);
         ctx.restore();
       }
@@ -2098,6 +2403,9 @@
           ctx.fillText(zLetters[zi], zx, zy);
           ctx.restore();
         }
+        if (this._actionHints && this._actionHints.boardUids.has(u.uid)) {
+          this._drawBounceArrow(ctx, x + sz * 0.86, y + sz * 0.66, this._actionHints.emph, (u.uid || 0) * 0.7);
+        }
         ctx.restore();
         return;
       }
@@ -2115,13 +2423,9 @@
       }
 
       const def = SHZ.BASE_UNITS[u.unitId];
-      const canMerge = activeCard && (
-        (activeCard.kind === 'base' && activeCard.unitId === u.unitId && (activeCard.star || 1) === u.star && u.star < SHZ.MAX_STAR) ||
-        (activeCard.type === 'base' && activeCard.unitId === u.unitId && activeCard.star === u.star && activeCard.uid !== u.uid && u.star < SHZ.MAX_STAR)
-      );
       const isRangedTarget = state.targetingMode === 'self_ranged' && def.isRanged;
 
-      if (canMerge || isRangedTarget) {
+      if (isRangedTarget) {
         strokeRoundRect(
           ctx,
           x,
@@ -2129,7 +2433,7 @@
           sz,
           sz - 2,
           8,
-          canMerge ? '#27ae60' : '#e67e22',
+          '#e67e22',
           2.4
         );
       }
@@ -2202,6 +2506,9 @@
         ctx.textAlign = 'center';
         ctx.fillText('冰' + u.freezeTimer.toFixed(1) + 's', x + sz * 0.5, y + sz * 0.5);
       }
+      if (this._actionHints && this._actionHints.boardUids.has(u.uid)) {
+        this._drawBounceArrow(ctx, x + sz * 0.86, y + sz * 0.62, this._actionHints.emph, (u.uid || 0) * 0.7);
+      }
       ctx.restore();
     }
 
@@ -2268,8 +2575,26 @@
         canInfuse || isRangedTarget ? 2.6 : 1.8
       );
 
-      // Inner ornamental frame
+      // Inner ornamental frame + 四角鎏金回纹角花 + 中央暗纹阵印环
       strokeRoundRect(ctx, x + 3, y + 3, w - 6, h - 8, 7, isGold ? 'rgba(218,140,21,0.28)' : 'rgba(142,68,173,0.24)', 1);
+      ctx.save();
+      ctx.strokeStyle = isGold ? 'rgba(196, 122, 14, 0.42)' : 'rgba(125, 60, 152, 0.36)';
+      ctx.lineWidth = 1.1;
+      const cm = 5.5;
+      const cl = 4.5;
+      const byBot = y + h - 5 - cm;
+      ctx.beginPath();
+      ctx.moveTo(x + cm, y + cm + cl); ctx.lineTo(x + cm, y + cm); ctx.lineTo(x + cm + cl, y + cm);
+      ctx.moveTo(x + w - cm - cl, y + cm); ctx.lineTo(x + w - cm, y + cm); ctx.lineTo(x + w - cm, y + cm + cl);
+      ctx.moveTo(x + cm, byBot - cl); ctx.lineTo(x + cm, byBot); ctx.lineTo(x + cm + cl, byBot);
+      ctx.moveTo(x + w - cm - cl, byBot); ctx.lineTo(x + w - cm, byBot); ctx.lineTo(x + w - cm, byBot - cl);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + w * 0.5, y + h * 0.52, h * 0.28, 0, Math.PI * 2);
+      ctx.strokeStyle = isGold ? 'rgba(212, 142, 22, 0.10)' : 'rgba(142, 68, 173, 0.09)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.restore();
 
       // Top Left Level badge + Top Right Skill pips
       ctx.fillStyle = isGold ? '#9c5206' : '#5e2882';
@@ -2299,25 +2624,28 @@
         ctx.scale(pulse, pulse);
         ctx.translate(-(x + w * 0.5), -midY);
       }
-      ctx.fillStyle = isGold ? '#7d3c04' : '#4a1c6b';
-      ctx.shadowColor = 'rgba(255,255,255,0.75)';
-      ctx.shadowBlur = 2;
       ctx.font = 'bold ' + Math.floor(h * 0.50) + 'px ' + FONT_SERIF;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255, 254, 248, 0.88)';
+      ctx.lineWidth = 2.4;
+      ctx.strokeText(def.chars[0], x + w * 0.31, midY);
+      ctx.strokeText(def.chars[1], x + w * 0.69, midY);
+      ctx.fillStyle = isGold ? '#7d3c04' : '#4a1c6b';
       ctx.fillText(def.chars[0], x + w * 0.31, midY);
       ctx.fillText(def.chars[1], x + w * 0.69, midY);
       ctx.restore();
 
-      // XP bar along bottom
+      // XP bar along bottom（圆润胶囊进度槽）
       const xpRatio = Math.max(0, Math.min(1, bUnit.xp / Math.max(1, bUnit.xpNeed)));
       const barX = x + 8;
       const barY = y + h - 7;
       const barW = w - 16;
-      ctx.fillStyle = isGold ? 'rgba(180, 120, 20, 0.22)' : 'rgba(125, 60, 152, 0.20)';
-      ctx.fillRect(barX, barY, barW, 3);
-      ctx.fillStyle = isGold ? '#e08e14' : '#8e44ad';
-      ctx.fillRect(barX, barY, barW * xpRatio, 3);
+      fillRoundRect(ctx, barX, barY, barW, 3.2, 1.6, isGold ? 'rgba(180, 120, 20, 0.20)' : 'rgba(125, 60, 152, 0.18)');
+      if (xpRatio > 0) {
+        fillRoundRect(ctx, barX, barY, Math.max(3, barW * xpRatio), 3.2, 1.6, isGold ? '#e08e14' : '#8e44ad');
+      }
 
       // 双兽争锋 badge
       if (sim.modifier.id === 'shuangshou_zhengfeng' && sim.opponentBeastIds.has(bUnit.beastId)) {
@@ -2329,15 +2657,6 @@
         ctx.fillText('争锋!', x + w * 0.5, y + 9);
       }
 
-      if (canInfuse) {
-        fillRoundRect(ctx, x + w * 0.5 - 26, y + h * 0.5 - 8, 52, 16, 5, 'rgba(39, 174, 96, 0.92)');
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px ' + FONT_UI;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('吞字Lv+1', x + w * 0.5, y + h * 0.5);
-      }
-
       if (bUnit.freezeTimer > 0) {
         fillRoundRect(ctx, x, y, w, h - 2, 10, 'rgba(129, 236, 236, 0.52)');
         ctx.fillStyle = '#0652dd';
@@ -2345,6 +2664,9 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('❄ 冰冻 ' + bUnit.freezeTimer.toFixed(1) + 's', x + w * 0.5, y + h * 0.5);
+      }
+      if (this._actionHints && this._actionHints.boardUids.has(bUnit.uid)) {
+        this._drawBounceArrow(ctx, x + w - 6, y + h * 0.58, this._actionHints.emph, (bUnit.uid || 0) * 0.7);
       }
       ctx.restore();
     }
@@ -2354,33 +2676,55 @@
       const pos = sim.getEnemyPos(e);
       const baseX = g.x + (pos.x + 0.5) * cs;
       const baseY = g.y + (pos.y + 0.5) * cs;
-      const rad = e.isBoss ? cs * 0.46 : (e.isElite ? cs * 0.38 : cs * 0.33);
+      const rad = e.isBoss ? cs * 0.44 : (e.isElite ? cs * 0.36 : cs * 0.31);
+      const fontPx = Math.floor(cs * (e.isBoss ? 0.78 : (e.isElite ? 0.65 : 0.58)));
       const hitRatio = e.hitTimer > 0 ? Math.min(1, e.hitTimer / 0.13) : 0;
-      const hop = e.stunTimer > 0 ? 0 : Math.abs(Math.sin(this.time * 8.5 + (e.uid || 0) * 1.7)) * 2.0;
+      const stridePhase = this.time * 8.5 + (e.uid || 0) * 1.7;
+      const hop = e.stunTimer > 0 ? 0 : Math.abs(Math.sin(stridePhase)) * 2.2;
+      const sway = e.stunTimer > 0 ? 0 : Math.sin(stridePhase) * 0.046;
       const kbX = hitRatio > 0 ? Math.cos(e.hitAngle || 0) * 2.6 * hitRatio : 0;
       const kbY = hitRatio > 0 ? Math.sin(e.hitAngle || 0) * 2.6 * hitRatio : 0;
       const ex = baseX + kbX;
       const ey = baseY + kbY - hop;
 
       ctx.save();
-      // 地面椭圆投影
+      // Boss 脚下鎏金气场底晕（不画实心球框，仅脚下薄阵晕衬托压迫感）
+      if (e.isBoss) {
+        ctx.beginPath();
+        ctx.ellipse(baseX + kbX * 0.5, baseY + rad * 0.68, rad * 1.02, rad * 0.36, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(226, 148, 22, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(212, 136, 6, 0.48)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // 地面墨韵椭圆投影
       ctx.beginPath();
-      ctx.ellipse(baseX + kbX * 0.5, baseY + rad * 0.82, rad * (0.82 - hop * 0.04), rad * 0.28, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(22, 30, 26, 0.24)';
+      ctx.ellipse(baseX + kbX * 0.5, baseY + rad * 0.72, rad * (0.76 - hop * 0.04), rad * 0.24, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(22, 30, 26, 0.23)';
       ctx.fill();
 
+      // 护盾状态：旋转青玉护体双月弧
       if (e.shieldTimer > 0) {
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.rotate(this.time * 3.2);
+        ctx.strokeStyle = 'rgba(52, 152, 219, 0.82)';
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.arc(ex, ey, rad + 4, 0, Math.PI * 2);
-        ctx.strokeStyle = '#5dade2';
-        ctx.lineWidth = 2;
+        ctx.arc(0, 0, rad * 0.98, 0.25, 2.55);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, rad * 0.98, Math.PI + 0.25, Math.PI + 2.55);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Boss 额顶金角王冠纹饰
       if (e.isBoss) {
         ctx.save();
-        ctx.translate(ex, ey - rad + 1);
+        ctx.translate(ex, ey - fontPx * 0.48 - 1);
         ctx.fillStyle = '#ffd700';
         ctx.strokeStyle = '#9c5206';
         ctx.lineWidth = 1.1;
@@ -2398,55 +2742,63 @@
         ctx.restore();
       }
 
-      // 本体球棋（带立体高光与受击形变/闪白）
+      // 纯汉字雕刻本体（去除外圈圆饼，靠立体金边/宣白描边、浓墨朱漆字骨与步态跳跃呈现质感）
       ctx.save();
       ctx.translate(ex, ey);
+      if (sway !== 0) ctx.rotate(sway);
       if (hitRatio > 0) {
-        ctx.scale(1 + hitRatio * 0.12, 1 - hitRatio * 0.10);
+        ctx.scale(1 + hitRatio * 0.13, 1 - hitRatio * 0.10);
       }
-      const bodyColor = e.stunTimer > 0 ? '#2980b9' : (e.color || '#1b1f24');
-      const bodyGrad = ctx.createRadialGradient(-rad * 0.3, -rad * 0.32, rad * 0.12, 0, 0, rad);
-      bodyGrad.addColorStop(0, e.stunTimer > 0 ? '#5dade2' : '#434d56');
-      bodyGrad.addColorStop(0.55, bodyColor);
-      bodyGrad.addColorStop(1, '#111518');
-      ctx.beginPath();
-      ctx.arc(0, 0, rad, 0, Math.PI * 2);
-      ctx.fillStyle = bodyGrad;
-      ctx.fill();
-      ctx.strokeStyle = e.isBoss ? '#ffd700' : (e.burnTimer > 0 ? '#ff793f' : (e.vulnTimer > 0 ? '#feca57' : '#e74c3c'));
-      ctx.lineWidth = e.isBoss ? 2.4 : 1.5;
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold ' + Math.floor(rad * 1.25) + 'px ' + FONT_SERIF;
+      ctx.font = 'bold ' + fontPx + 'px ' + FONT_SERIF;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(e.char, 0, 1);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      if (e.isBoss) {
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 4.6;
+        ctx.strokeText(e.char, 0, 1);
+        ctx.strokeStyle = '#fffdf7';
+        ctx.lineWidth = 2.1;
+        ctx.strokeText(e.char, 0, 1);
+        ctx.fillStyle = e.stunTimer > 0 ? '#1b6ca8' : (e.color || '#8e1e16');
+        ctx.fillText(e.char, 0, 1);
+      } else {
+        const rimColor = e.burnTimer > 0
+          ? 'rgba(255, 138, 76, 0.95)'
+          : (e.vulnTimer > 0 ? 'rgba(246, 185, 59, 0.95)' : 'rgba(255, 253, 246, 0.97)');
+        ctx.strokeStyle = rimColor;
+        ctx.lineWidth = e.isElite ? 4.2 : 3.6;
+        ctx.strokeText(e.char, 0, 1);
+        ctx.fillStyle = 'rgba(14, 20, 18, 0.20)';
+        ctx.fillText(e.char, 0, 2.2);
+        ctx.fillStyle = e.stunTimer > 0 ? '#1b6ca8' : (e.isElite ? '#641e16' : '#1b2320');
+        ctx.fillText(e.char, 0, 1);
+      }
 
       if (hitRatio > 0) {
-        ctx.beginPath();
-        ctx.arc(0, 0, rad, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 250, 232, ' + (hitRatio * 0.65).toFixed(2) + ')';
-        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 249, 224, ' + (hitRatio * 0.78).toFixed(2) + ')';
+        ctx.fillText(e.char, 0, 1);
       }
       ctx.restore();
 
-      // Overhead HP bar（含受击白金残影血条 lagHp）
-      const bw = rad * 2.05;
-      const bh = e.isBoss ? 5.2 : 3.6;
+      // Overhead HP bar（圆润胶囊血槽 + 受击白金残影血条 lagHp）
+      const bw = rad * 2.02;
+      const bh = e.isBoss ? 5.2 : 3.8;
       const bx = ex - bw * 0.5;
-      const by = ey - rad - bh - (e.isBoss ? 7 : 3);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-      ctx.fillRect(bx, by, bw, bh);
+      const by = ey - fontPx * 0.50 - bh - (e.isBoss ? 10 : 3);
+      const br = bh * 0.5;
+      fillRoundRect(ctx, bx, by, bw, bh, br, 'rgba(20, 26, 24, 0.72)');
       const hr = Math.max(0, Math.min(1, e.hp / Math.max(1, e.maxHp)));
       const lagVal = typeof e.lagHp === 'number' ? e.lagHp : e.hp;
       const lagHr = Math.max(hr, Math.min(1, lagVal / Math.max(1, e.maxHp)));
       if (lagHr > hr + 0.005) {
-        ctx.fillStyle = '#fff5cc';
-        ctx.fillRect(bx + bw * hr, by, bw * (lagHr - hr), bh);
+        fillRoundRect(ctx, bx, by, Math.max(bh, bw * lagHr), bh, br, '#fff4c2');
       }
-      ctx.fillStyle = e.isBoss ? '#f1c40f' : '#ff5252';
-      ctx.fillRect(bx, by, bw * hr, bh);
+      if (hr > 0) {
+        fillRoundRect(ctx, bx, by, Math.max(bh * 0.85, bw * hr), bh, br, e.isBoss ? '#f1c40f' : '#eb4538');
+      }
       ctx.restore();
     }
 
@@ -2473,7 +2825,23 @@
         const rect = { x: sx, y: sy, w: slotW, h: slotH };
         this.hitZones.bench.push(rect);
 
-        fillRoundRect(ctx, sx, sy, slotW, slotH, 9, holdingBoardUnit ? 'rgba(46, 204, 113, 0.16)' : 'rgba(255,255,255,0.82)');
+        if (holdingBoardUnit) {
+          fillRoundRect(ctx, sx, sy, slotW, slotH, 9, 'rgba(46, 204, 113, 0.16)');
+        } else {
+          const trayGrad = ctx.createLinearGradient(sx, sy, sx, sy + slotH);
+          trayGrad.addColorStop(0, 'rgba(242, 237, 226, 0.90)');
+          trayGrad.addColorStop(0.32, 'rgba(252, 250, 245, 0.92)');
+          trayGrad.addColorStop(1, 'rgba(255, 255, 255, 0.96)');
+          fillRoundRect(ctx, sx, sy, slotW, slotH, 9, trayGrad);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(168, 152, 120, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(sx + 7, sy + 1.5);
+          ctx.lineTo(sx + slotW - 7, sy + 1.5);
+          ctx.stroke();
+          ctx.restore();
+        }
         strokeRoundRect(
           ctx,
           sx,
@@ -2481,7 +2849,7 @@
           slotW,
           slotH,
           9,
-          holdingBoardUnit ? '#27ae60' : 'rgba(196,180,148,0.55)',
+          holdingBoardUnit ? '#27ae60' : 'rgba(192, 174, 140, 0.62)',
           holdingBoardUnit ? 1.5 : 1
         );
 
@@ -2502,6 +2870,9 @@
         const liftY = isSelected ? -5 : 0;
         this._drawBenchMahjongCard(ctx, card, sx + 2, sy + 2 + liftY, slotW - 4, slotH - 4, isSelected, state.setup.roster, sim);
         ctx.restore();
+        if (!isDragged && this._actionHints && this._actionHints.benchSlots.has(i)) {
+          this._drawBounceArrow(ctx, sx + slotW - 7, sy + liftY + slotH * 0.62, this._actionHints.emph, i * 0.9 + 0.3);
+        }
       }
 
       // 卖掉换钱区
@@ -2510,8 +2881,11 @@
       const rRect = { x: rx, y: ry, w: recycleW, h: slotH };
       this.hitZones.recycle = rRect;
       const holdingSomething = Boolean((state.drag && state.drag.moved) || state.selected);
-      fillRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? '#fff2db' : 'rgba(255,255,255,0.82)');
-      strokeRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? '#e67e22' : 'rgba(196,180,148,0.55)', holdingSomething ? 2 : 1);
+      const recGrad = ctx.createLinearGradient(rx, ry, rx, ry + slotH);
+      recGrad.addColorStop(0, holdingSomething ? '#fff5e2' : 'rgba(244, 239, 228, 0.90)');
+      recGrad.addColorStop(1, holdingSomething ? '#ffe6be' : 'rgba(255, 255, 255, 0.95)');
+      fillRoundRect(ctx, rx, ry, recycleW, slotH, 9, recGrad);
+      strokeRoundRect(ctx, rx, ry, recycleW, slotH, 9, holdingSomething ? '#e67e22' : 'rgba(192, 174, 140, 0.62)', holdingSomething ? 2 : 1);
       ctx.fillStyle = holdingSomething ? '#c05608' : '#4a5651';
       ctx.font = 'bold 12px ' + FONT_UI;
       ctx.textAlign = 'center';
@@ -2537,25 +2911,38 @@
       const tal = sim.activeTalisman;
       const ready = sim.talismanCd <= 0;
       const targetingActive = Boolean(state.targetingMode);
+      if (ready && !targetingActive) {
+        fillRoundRect(ctx, actRect.x, actRect.y + 2, actRect.w, actRect.h - 1, 10, '#5e237a');
+      }
       fillRoundRect(
         ctx,
         actRect.x,
         actRect.y,
         actRect.w,
-        actRect.h,
+        ready && !targetingActive ? actRect.h - 1.5 : actRect.h,
         10,
-        targetingActive ? '#e0f7f6' : (ready ? '#8e44ad' : 'rgba(255,255,255,0.82)')
+        targetingActive ? '#e0f7f6' : (ready ? '#8e44ad' : 'rgba(255,255,255,0.86)')
       );
       if (!ready && sim.talismanMaxCd > 0) {
         const prog = 1 - sim.talismanCd / sim.talismanMaxCd;
         fillRoundRect(ctx, actRect.x, actRect.y, actRect.w * prog, actRect.h, 10, 'rgba(155, 89, 182, 0.16)');
+      }
+      if (ready && !targetingActive) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(actRect.x + 10, actRect.y + 2);
+        ctx.lineTo(actRect.x + actRect.w - 10, actRect.y + 2);
+        ctx.stroke();
+        ctx.restore();
       }
       strokeRoundRect(
         ctx,
         actRect.x,
         actRect.y,
         actRect.w,
-        actRect.h,
+        ready && !targetingActive ? actRect.h - 1.5 : actRect.h,
         10,
         targetingActive ? '#00a8a3' : (ready ? '#732d91' : 'rgba(196,180,148,0.55)'),
         ready ? 1.5 : 1
@@ -2592,14 +2979,26 @@
 
       const sumGrad = ctx.createLinearGradient(sumRect.x, sumRect.y, sumRect.x, sumRect.y + sumRect.h);
       if (canSummon) {
+        fillRoundRect(ctx, sumRect.x, sumRect.y + 2, sumRect.w, sumRect.h - 1, 10, '#9c480c');
         sumGrad.addColorStop(0, isFullReroll ? '#df8b24' : '#ea9d2d');
         sumGrad.addColorStop(1, isFullReroll ? '#c46018' : '#d46f20');
       } else {
         sumGrad.addColorStop(0, '#e7ece9');
         sumGrad.addColorStop(1, '#dce3df');
       }
-      fillRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumRect.h, 10, sumGrad);
-      strokeRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumRect.h, 10, canSummon ? '#c96516' : '#c6d0cb', canSummon ? 1.4 : 1);
+      const sumDrawH = canSummon ? sumRect.h - 1.5 : sumRect.h;
+      fillRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumDrawH, 10, sumGrad);
+      if (canSummon) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 250, 224, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sumRect.x + 10, sumRect.y + 2);
+        ctx.lineTo(sumRect.x + sumRect.w - 10, sumRect.y + 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      strokeRoundRect(ctx, sumRect.x, sumRect.y, sumRect.w, sumDrawH, 10, canSummon ? '#c96516' : '#c6d0cb', canSummon ? 1.4 : 1);
 
       ctx.fillStyle = canSummon ? '#ffffff' : '#6c7873';
       ctx.font = 'bold 13.5px ' + FONT_UI;
@@ -3099,6 +3498,13 @@
         ctx.lineWidth = Math.max(1.2, r * 0.12);
         ctx.strokeStyle = '#2c3e50';
         ctx.stroke();
+        // 铲刃寒铁亮边
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.72, r * 0.44);
+        ctx.quadraticCurveTo(-r * 0.76, r * 0.74, -r * 0.46, r * 0.70);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = Math.max(1.0, r * 0.09);
+        ctx.stroke();
         ctx.restore();
         return;
       }
@@ -3110,10 +3516,17 @@
         ctx.quadraticCurveTo(-r * 0.25, -r * 0.55, r * 0.76, -r * 0.78);
         ctx.quadraticCurveTo(r * 0.62, r * 0.08, r * 0.12, r * 0.32);
         ctx.closePath();
-        ctx.fillStyle = '#ebf5fb';
+        ctx.fillStyle = '#eef6fb';
         ctx.fill();
         ctx.lineWidth = Math.max(1.4, r * 0.14);
         ctx.strokeStyle = '#922b21';
+        ctx.stroke();
+        // 刀脊寒光棱线
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.08, r * 0.12);
+        ctx.quadraticCurveTo(-r * 0.12, -r * 0.38, r * 0.60, -r * 0.64);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.2, r * 0.11);
         ctx.stroke();
         // 金色护手
         ctx.strokeStyle = '#f39c12';
@@ -3129,6 +3542,10 @@
         ctx.moveTo(-r * 0.18, r * 0.28);
         ctx.lineTo(-r * 0.66, r * 0.74);
         ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-r * 0.68, r * 0.76, Math.max(1.8, r * 0.13), 0, Math.PI * 2);
+        ctx.fillStyle = '#f1c40f';
+        ctx.fill();
         ctx.restore();
         return;
       }
@@ -3157,6 +3574,13 @@
         ctx.fill();
         ctx.lineWidth = Math.max(1.3, r * 0.13);
         ctx.strokeStyle = '#1b4f72';
+        ctx.stroke();
+        // 枪脊中线高光切面
+        ctx.beginPath();
+        ctx.moveTo(r * 0.80, -r * 0.80);
+        ctx.lineTo(r * 0.18, -r * 0.18);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.lineWidth = Math.max(1.0, r * 0.09);
         ctx.stroke();
         ctx.restore();
         return;
@@ -3244,6 +3668,9 @@
       const sq = r * 0.22;
       ctx.fillStyle = '#7e5109';
       ctx.fillRect(-sq, r * 0.12 - sq, sq * 2, sq * 2);
+        ctx.strokeStyle = '#fff5bd';
+        ctx.lineWidth = Math.max(0.9, r * 0.08);
+        ctx.strokeRect(-sq, r * 0.12 - sq, sq * 2, sq * 2);
       // 顶部双叶金苗
       ctx.strokeStyle = '#1e8449';
       ctx.lineWidth = Math.max(1.4, r * 0.15);
