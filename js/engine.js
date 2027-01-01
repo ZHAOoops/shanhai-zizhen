@@ -1010,7 +1010,7 @@
           targetUnit = this._findBestRangedUnit();
         }
         if (!targetUnit) {
-          return { ok: false, reason: '场上还没有远程单位（弦/朱雀/鲲鹏/麒麟/毕方/九尾）' };
+          return { ok: false, reason: '场上还没有远程单位（弓箭/朱雀/麒麟/大鹏/九尾/年兽）' };
         }
         this.talismanCd = this.talismanMaxCd;
         targetUnit.buffRangeTimer = 8.0;
@@ -1669,7 +1669,7 @@
         this._pushFx({ kind: 'text', col: cx, row: cy - 0.28, text: '🔥' + def.skillName + '！', color: def.accent, ttl: 0.85 });
       }
 
-      if (def.id === 'zhulong') {
+      if (def.id === 'fenghuang') {
         const mult = isUltimate ? 2.4 : 1.0;
         const reach = isUltimate ? range + 1.1 : Math.min(range + 0.4, dist(cx, cy, tPos.x, tPos.y) + 1.0);
         const hits = this._linePierceAttack(cx, cy, tPos.x, tPos.y, reach, isUltimate ? 9 : 4, dmg * mult, u, null, isFudi);
@@ -1706,7 +1706,7 @@
             if (isUltimate) e.vulnTimer = Math.max(e.vulnTimer, 4.0);
           }
         }
-      } else if (def.id === 'kunpeng') {
+      } else if (def.id === 'dapeng') {
         this._pushStrike({ kind: 'wind_gale', ox: cx, oy: cy, tx: tPos.x, ty: tPos.y, angle: ang, ult: isUltimate, color: '#5dade2', dur: isUltimate ? 0.34 : 0.22 });
         this._damageEnemy(target, dmg, u, true, isFudi);
         if (isUltimate) {
@@ -1765,16 +1765,16 @@
             }
           }
         }
-      } else if (def.id === 'qiongqi') {
+      } else if (def.id === 'pixiu') {
         const reach = Math.min(range + 0.5, dist(cx, cy, tPos.x, tPos.y) + 0.9);
         this._linePierceAttack(cx, cy, tPos.x, tPos.y, reach, isUltimate ? 4 : 2, dmg * (isUltimate ? 1.9 : 1.0), u, null, isFudi);
-        this._pushStrike({ kind: 'spear_thrust', ox: cx, oy: cy, angle: ang, reach, color: '#d7bde2', dur: 0.24 });
+        this._pushStrike({ kind: 'spear_thrust', ox: cx, oy: cy, angle: ang, reach, color: '#f7dc6f', dur: 0.24 });
         if (isUltimate || this.fxRng() < 0.18) {
           const bonus = isUltimate ? 3 : 1;
           this.spirit += bonus;
           this._pushFx({ kind: 'text', col: cx, row: cy - 0.18, text: '+' + bonus + '🪙', color: '#f7dc6f', ttl: 0.8 });
         }
-      } else if (def.id === 'yinglong') {
+      } else if (def.id === 'jiaolong') {
         const reach = Math.min(range + 0.7, dist(cx, cy, tPos.x, tPos.y) + 1.1);
         const hits = this._linePierceAttack(cx, cy, tPos.x, tPos.y, reach, 4, dmg * (isUltimate ? 2.0 : 1.0), u, null, isFudi);
         this._pushStrike({ kind: 'dragon_breath', ox: cx, oy: cy, angle: ang, reach, color: '#5dade2', ult: isUltimate, dur: 0.28 });
@@ -1791,7 +1791,7 @@
           this._damageEnemy(target, dmg, u, true, isFudi);
         }
         this._pushStrike({ kind: 'blade_cleave', ox: cx, oy: cy, tx: tPos.x, ty: tPos.y, angle: ang, color: '#82e0aa', ult: isUltimate, dur: 0.24 });
-      } else if (def.id === 'bifang') {
+      } else if (def.id === 'nianshou') {
         const bounces = isUltimate ? 5 : 3;
         let curX = cx;
         let curY = cy;
